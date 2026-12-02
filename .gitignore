@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+
+# Windows y Office
+desktop.ini
+Thumbs.db
+~$*
+
+# Notas de trabajo locales (no forman parte de la entrega)
+00_LEEME.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+CAMBIOS.md
+IMPLEMENTACION.md
+contexto/
