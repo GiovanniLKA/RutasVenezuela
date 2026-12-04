@@ -1017,6 +1017,26 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 
+-- Tarea programada (corre todos los dias, ver tareas/programar_tarea.bat):
+-- lo que depende de la fecha de hoy y no puede ser un CHECK ni un trigger.
+CREATE PROCEDURE sp_tareas_diarias() AS $$
+DECLARE
+    v_incidencia RECORD;
+BEGIN
+    -- credenciales emitidas cuyo dia ya paso
+    CALL sp_vencer_credenciales();
+
+    -- R11: incidencias activas cuya fecha (o prorroga) ya vencio; quedan en el registro de la tarea
+    -- y en fn_incidencias_vencidas para que la institucion las cierre o las prorrogue
+    FOR v_incidencia IN SELECT * FROM fn_incidencias_vencidas() LOOP
+        RAISE NOTICE 'Incidencia % (%) vencida hace % dias sin cerrarse',
+            v_incidencia.numero_reporte, v_incidencia.afectado, v_incidencia.dias_vencida;
+    END LOOP;
+    RAISE NOTICE 'Tareas diarias de % terminadas', CURRENT_DATE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+
 -- ===== Recorridos y visitas (los triggers de FVA-01 y FVA-02 se disparan solos) =====
 
 CREATE PROCEDURE sp_iniciar_recorrido(

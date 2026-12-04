@@ -4,7 +4,7 @@
 \c rutasvenezuela
 
 -- quita los permisos que tienen los roles sobre los objetos de la base
-DROP OWNED BY app_publico, app_visitante, app_guia, app_comercio, app_institucion, app_administrador,
+DROP OWNED BY app_publico, app_visitante, app_guia, app_comercio, app_institucion, app_administrador, app_tareas,
               rol_publico, rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador;
 
 -- tablas, en orden inverso al de creacion (CASCADE borra tambien las vistas y triggers que dependen de ellas)
@@ -62,7 +62,7 @@ DROP TABLE IF EXISTS punto_itinerario CASCADE;
 \c postgres
 
 -- las cuentas y los roles son de todo el servidor
-DROP USER IF EXISTS app_publico, app_visitante, app_guia, app_comercio, app_institucion, app_administrador;
+DROP USER IF EXISTS app_publico, app_visitante, app_guia, app_comercio, app_institucion, app_administrador, app_tareas;
 DROP ROLE IF EXISTS rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador, rol_publico;
 
 -- y por ultimo la base (con ella se van las funciones y procedimientos)

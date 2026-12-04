@@ -21,6 +21,7 @@ Proyecto de Sistemas de Bases de Datos I, UCAB, prof. Marlene Goncalves.
 | `sql/` | Scripts de la base de datos, numerados en el orden en que se ejecutan (ver `sql/LEEME.md`) |
 | `app/` | Aplicación web: `app.py` (rutas), `db.py` (conexión), `pantallas.py` (qué muestra cada pantalla), `templates/` y `static/` |
 | `crear_base.bat` | Crea la base completa en Windows con un doble clic |
+| `tareas/` | La tarea programada diaria (`tarea_diaria.bat`) y el script que la registra en Windows (`programar_tarea.bat`) |
 
 ## Paso a paso para desplegar
 
@@ -90,7 +91,15 @@ Contraseña de todos: **clave123** (el administrador usa **admin123**).
 
 Sin iniciar sesión también se pueden ver el catálogo y las consultas públicas, y registrarse como visitante.
 
-### 5. Borrar todo
+### 5. Programar la tarea diaria (opcional)
+
+Hay reglas que dependen de la fecha de hoy y no pueden ser un CHECK ni un trigger: las credenciales emitidas cuyo día ya pasó quedan vencidas, y las incidencias activas cuya fecha (o prórroga) venció deben cerrarse o prorrogarse (R11). Las revisa el procedimiento `sp_tareas_diarias`.
+
+Para que corra solo todos los días a las 12:05 am, doble clic en `tareas\programar_tarea.bat`. Así queda registrado en el Programador de tareas de Windows. La tarea entra con la cuenta `app_tareas`, que solo puede ejecutar ese procedimiento, y deja lo que hizo en `tareas\registro.txt`. Para correrla en el momento: `schtasks /run /tn "RutasVenezuela tareas diarias"`, o desde la app como administrador («Correr las tareas diarias ahora»).
+
+Se usa el Programador de tareas de Windows porque la extensión `pg_cron` de PostgreSQL no está disponible para Windows.
+
+### 6. Borrar todo
 
 ```
 psql -U postgres -f sql/99_borrar_todo.sql
@@ -105,12 +114,26 @@ Borra las tablas, la base y las cuentas y roles creados por `09_seguridad.sql`. 
   - Cada alta, cambio o baja es un **procedimiento almacenado** (`04_procedimientos.sql`) que hace todos los inserts en una sola transacción.
   - Las consultas y los reportes son **funciones** (`06_consultas.sql`, `07_reportes.sql`).
   - La aplicación solo llama `CALL sp_...` y `SELECT * FROM fn_...`, y muestra el resultado o el mensaje de error de la base.
+- **Creación y modificación de tablas.** `01_tablas.sql` crea las tablas con `CREATE TABLE` (claves y dominios) y luego agrega las restricciones explícitas del negocio con `ALTER TABLE ... ADD CONSTRAINT`. Los `UPDATE` están en los procedimientos de modificación (`sp_modificar_...`).
 - **Paginado, búsqueda y orden.** Toda tabla de la aplicación tiene paginado, búsqueda y orden por columnas, y los hace la base con `fn_tabla` (sobre vistas) y `fn_tabla_funcion` (sobre el resultado de consultas y reportes). Para ordenar, se hace clic en el encabezado de una columna.
 - **Seguridad** (`09_seguridad.sql`):
   - Un rol por actor (visitante, guía, comercio, institución, administrador) y uno público.
   - Una cuenta de conexión por rol, sin privilegios de sistema más allá de conectarse.
   - Privilegios sobre objetos: `SELECT` solo sobre vistas y `EXECUTE` solo sobre los procedimientos y funciones de cada rol. **Ningún rol tiene permisos sobre las tablas.**
   - Las contraseñas de los usuarios se guardan cifradas con sha256.
+  - La tarea programada usa su propia cuenta (`app_tareas`), que solo puede ejecutar `sp_tareas_diarias`.
+
+### ¿Una cuenta de base de datos por rol o una por usuario?
+
+| | Una cuenta por **rol** (la elegida) | Una cuenta por **usuario** |
+|---|---|---|
+| Conexión desde la app | La app conoce las 6 contraseñas de las cuentas de rol y entra con la del actor que inició sesión. | La app necesitaría la contraseña de PostgreSQL de cada persona en cada petición: guardarla (insegura) o pedirla siempre. |
+| Registro de usuarios nuevos | Un procedimiento inserta en las tablas. La app no necesita privilegios especiales. | Registrar a alguien es crear un rol en el servidor (`CREATE ROLE`): la app tendría que tener privilegio para crear roles, que es mucho poder. |
+| Contraseñas | Cifradas con sha256 en la tabla `usuario`, como pide el modelo. | Las guarda PostgreSQL. La tabla `usuario` del modelo quedaría sin uso. |
+| Quién ve qué | Cada procedimiento recibe el usuario de la sesión, y las vistas «mis_» filtran por `fn_usuario_actual()`. | PostgreSQL sabe quién es cada uno (`current_user`), lo que permite auditoría por persona. |
+| Mantenimiento | 6 cuentas fijas. | Un rol por cada usuario de la plataforma (miles), más sus permisos. |
+
+Se eligió una cuenta por rol. Los privilegios siguen siendo distintos para cada actor y los controla PostgreSQL, sin darle a la app el poder de crear roles ni manejar contraseñas de la base. Lo que se pierde es la auditoría por persona dentro de PostgreSQL. A cambio, cada operación queda registrada con el usuario que la hizo (`id_usuario_genera`, el documento del visitante, el validador, etc.).
 - **Reportes:** son reportes nativos de la aplicación web (REP-01 a REP-06). Cada uno tiene filtros y un botón para imprimir o guardar en PDF desde el navegador.
 - **Nombres de las restricciones:** `PK_tabla`, `AK_tabla`, `FK_tabla_referenciada`, `DOM_tabla__columna` (dominio) y `EXP_tabla_R_n` (restricción explícita Rn del documento de diseño).
 - **Pruebas de las restricciones:** al final de `sql/10_datos.sql` hay ejemplos comentados que **deben fallar** (R5, R6, R9, R10, R12, R13, R14, R16, R18, T5, T12), para mostrar que las reglas se cumplen.

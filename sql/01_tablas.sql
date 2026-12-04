@@ -3,7 +3,8 @@
 -- Nombres de las restricciones:
 --   PK_tabla, AK_tabla (UNIQUE), FK_tabla_referenciada,
 --   DOM_tabla__columna (dominio), EXP_tabla_R_n (restriccion explicita Rn), EXP_tabla_T_n (traduccion Tn).
--- Las restricciones que no caben en un CHECK van en 02_triggers.sql.
+-- Las restricciones explicitas (EXP_) se agregan al final con ALTER TABLE.
+-- Las que no caben en un CHECK van en 02_triggers.sql.
 
 -- Tablas de las categorias (solo tienen la clave sustituta)
 
@@ -126,8 +127,7 @@ CREATE TABLE hito_horario (
     hora_cierre      TIME NOT NULL,
     CONSTRAINT PK_HITO_HORARIO PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, dia),
     CONSTRAINT FK_HITO_HORARIO_HITO FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) REFERENCES hito ON DELETE CASCADE,
-    CONSTRAINT DOM_HITO_HORARIO__DIA CHECK (dia IN ('lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo')),
-    CONSTRAINT EXP_HITO_HORARIO_R_7 CHECK (hora_apertura < hora_cierre)
+    CONSTRAINT DOM_HITO_HORARIO__DIA CHECK (dia IN ('lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'))
 );
 
 CREATE TABLE hito_categoria (
@@ -151,8 +151,7 @@ CREATE TABLE evento_temporal (
     nombre_parroquia VARCHAR(60) NOT NULL,
     nombre_hito      VARCHAR(100) NOT NULL,
     CONSTRAINT PK_EVENTO_TEMPORAL PRIMARY KEY (id_evento),
-    CONSTRAINT FK_EVENTO_TEMPORAL_HITO FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) REFERENCES hito ON DELETE CASCADE,
-    CONSTRAINT EXP_EVENTO_TEMPORAL_R_15 CHECK (fecha_fin >= fecha_inicio)
+    CONSTRAINT FK_EVENTO_TEMPORAL_HITO FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) REFERENCES hito ON DELETE CASCADE
 );
 
 CREATE TABLE punto_anclaje (
@@ -214,8 +213,7 @@ CREATE TABLE parada (
     CONSTRAINT DOM_PARADA__FRECUENCIA_PROMEDIO CHECK (frecuencia_promedio > 0),
     CONSTRAINT DOM_PARADA__CAPACIDAD_MAXIMA_AFORO CHECK (capacidad_maxima_aforo > 0),
     CONSTRAINT DOM_PARADA__LATITUD CHECK (latitud BETWEEN -90 AND 90),
-    CONSTRAINT DOM_PARADA__LONGITUD CHECK (longitud BETWEEN -180 AND 180),
-    CONSTRAINT EXP_PARADA_R_7 CHECK (hora_apertura < hora_cierre)
+    CONSTRAINT DOM_PARADA__LONGITUD CHECK (longitud BETWEEN -180 AND 180)
 );
 
 CREATE TABLE parada_hito (
@@ -272,8 +270,7 @@ CREATE TABLE secuencia (
     CONSTRAINT FK_SECUENCIA_PUNTO_ITINERARIO FOREIGN KEY (id_punto) REFERENCES punto_itinerario,
     CONSTRAINT DOM_SECUENCIA__SECUENCIA_NUMERICA CHECK (secuencia_numerica >= 1),
     CONSTRAINT DOM_SECUENCIA__TIEMPO_DESDE_ANTERIOR CHECK (tiempo_desde_anterior >= 0),
-    CONSTRAINT DOM_SECUENCIA__DISTANCIA CHECK (distancia >= 0),
-    CONSTRAINT EXP_SECUENCIA_R_20 CHECK (secuencia_numerica <> 1 OR (tiempo_desde_anterior = 0 AND distancia = 0))
+    CONSTRAINT DOM_SECUENCIA__DISTANCIA CHECK (distancia >= 0)
 );
 
 CREATE TABLE ruta_categoria (
@@ -401,7 +398,6 @@ CREATE TABLE comercio (
     CONSTRAINT FK_COMERCIO_USUARIO FOREIGN KEY (id_usuario) REFERENCES usuario,
     CONSTRAINT FK_COMERCIO_VALIDADOR FOREIGN KEY (id_validador) REFERENCES validador,
     CONSTRAINT DOM_COMERCIO__AFORO_PERSONAS CHECK (aforo_personas > 0),
-    CONSTRAINT EXP_COMERCIO_R_7 CHECK (hora_apertura < hora_cierre),
     CONSTRAINT DOM_COMERCIO__LATITUD CHECK (latitud BETWEEN -90 AND 90),
     CONSTRAINT DOM_COMERCIO__LONGITUD CHECK (longitud BETWEEN -180 AND 180)
 );
@@ -456,8 +452,7 @@ CREATE TABLE experiencia (
     CONSTRAINT FK_EXPERIENCIA_GUIA FOREIGN KEY (registro_turistico_nacional, codigo_licencia) REFERENCES guia,
     CONSTRAINT DOM_EXPERIENCIA__CUPO_MAXIMO CHECK (cupo_maximo >= 1),
     CONSTRAINT DOM_EXPERIENCIA__PORCENTAJE_DESCUENTO CHECK (porcentaje_descuento BETWEEN 0 AND 100),
-    CONSTRAINT DOM_EXPERIENCIA__PRECIO_TOTAL CHECK (precio_total > 0),
-    CONSTRAINT EXP_EXPERIENCIA_R_1 CHECK (fecha_vencimiento > fecha_activacion)
+    CONSTRAINT DOM_EXPERIENCIA__PRECIO_TOTAL CHECK (precio_total > 0)
 );
 
 CREATE TABLE experiencia_hito (
@@ -503,15 +498,7 @@ CREATE TABLE credencial (
     CONSTRAINT FK_CREDENCIAL_HITO FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) REFERENCES hito,
     CONSTRAINT DOM_CREDENCIAL__ESTADO_PASE CHECK (estado_pase IN ('emitido', 'canjeado', 'cancelado', 'vencido')),
     CONSTRAINT DOM_CREDENCIAL__CANTIDAD_BENEFICIARIOS CHECK (cantidad_beneficiarios >= 1),
-    CONSTRAINT DOM_CREDENCIAL__MONTO_ABONADO CHECK (monto_abonado >= 0),
-    -- T13: la clave del hito va completa o no va
-    CONSTRAINT EXP_CREDENCIAL_T_13 CHECK (num_nulls(nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) IN (0, 4)),
-    -- R13: o es de un hito o es de un servicio, nunca las dos ni ninguna
-    CONSTRAINT EXP_CREDENCIAL_R_13 CHECK ((nombre_hito IS NULL) <> (nombre_servicio IS NULL)),
-    -- R14: canjeado = tiene fecha de canje = tiene validador, y se canjea el dia programado
-    CONSTRAINT EXP_CREDENCIAL_R_14 CHECK ((estado_pase = 'canjeado') = (fecha_hora_canje IS NOT NULL)
-        AND (estado_pase = 'canjeado') = (id_validador IS NOT NULL)),
-    CONSTRAINT EXP_CREDENCIAL_R_14_2 CHECK (fecha_hora_canje IS NULL OR fecha_hora_canje::date = fecha_hora_programada::date)
+    CONSTRAINT DOM_CREDENCIAL__MONTO_ABONADO CHECK (monto_abonado >= 0)
 );
 
 -- Comunidad y Monitoreo
@@ -525,9 +512,7 @@ CREATE TABLE recorrido (
     id_ruta          INTEGER NOT NULL,
     CONSTRAINT PK_RECORRIDO PRIMARY KEY (tipo_documento, numero_documento, fecha_inicio),
     CONSTRAINT FK_RECORRIDO_RUTA_TURISTICA FOREIGN KEY (id_ruta) REFERENCES ruta_turistica,
-    CONSTRAINT FK_RECORRIDO_VISITANTE FOREIGN KEY (tipo_documento, numero_documento) REFERENCES visitante ON DELETE CASCADE,
-    CONSTRAINT EXP_RECORRIDO_R_19 CHECK (NOT completado OR fecha_fin IS NOT NULL),
-    CONSTRAINT EXP_RECORRIDO_R_19_2 CHECK (fecha_fin IS NULL OR fecha_fin > fecha_inicio)
+    CONSTRAINT FK_RECORRIDO_VISITANTE FOREIGN KEY (tipo_documento, numero_documento) REFERENCES visitante ON DELETE CASCADE
 );
 
 CREATE TABLE visita (
@@ -584,16 +569,7 @@ CREATE TABLE incidencia (
     CONSTRAINT FK_INCIDENCIA_INSTITUCION_RIF_CIERRA FOREIGN KEY (rif_cierra) REFERENCES institucion,
     CONSTRAINT DOM_INCIDENCIA__ESTADO_OPERATIVO CHECK (estado_operativo IN ('activo', 'resuelto')),
     CONSTRAINT DOM_INCIDENCIA__ESTADO_VERIFICACION CHECK (estado_verificacion IN ('preliminar', 'confirmado')),
-    CONSTRAINT DOM_INCIDENCIA__NIVEL_SEVERIDAD CHECK (nivel_severidad IN ('bajo', 'medio', 'crítico')),
-    -- R8
-    CONSTRAINT EXP_INCIDENCIA_R_8 CHECK (fecha_estimada_resolucion >= fecha_hora_deteccion::date),
-    CONSTRAINT EXP_INCIDENCIA_R_8_2 CHECK (fecha_prorroga IS NULL
-        OR (fecha_prorroga > fecha_estimada_resolucion AND justificacion_prorroga IS NOT NULL)),
-    -- T13 y R11: resuelto = tiene cierre (institucion y fecha)
-    CONSTRAINT EXP_INCIDENCIA_T_13 CHECK ((rif_cierra IS NULL) = (fecha_cierre IS NULL)),
-    CONSTRAINT EXP_INCIDENCIA_R_11 CHECK ((estado_operativo = 'resuelto') = (rif_cierra IS NOT NULL)),
-    -- R19 (parte de incidencia)
-    CONSTRAINT EXP_INCIDENCIA_R_19 CHECK (fecha_cierre IS NULL OR fecha_cierre >= fecha_hora_deteccion::date)
+    CONSTRAINT DOM_INCIDENCIA__NIVEL_SEVERIDAD CHECK (nivel_severidad IN ('bajo', 'medio', 'crítico'))
 );
 
 -- Innovaciones
@@ -671,3 +647,50 @@ CREATE TABLE notificacion (
     CONSTRAINT FK_NOTIFICACION_INCIDENCIA FOREIGN KEY (numero_reporte) REFERENCES incidencia ON DELETE CASCADE,
     CONSTRAINT FK_NOTIFICACION_VISITANTE FOREIGN KEY (tipo_documento, numero_documento) REFERENCES visitante ON DELETE CASCADE
 );
+
+
+-- Restricciones explicitas (R1-R20) y de la traduccion (T13) que caben en un CHECK.
+-- Se agregan con ALTER TABLE despues de crear las tablas: en el CREATE TABLE quedan las claves
+-- y los dominios, y aqui las reglas del negocio. Las que no caben en un CHECK van en 02_triggers.sql.
+
+ALTER TABLE hito_horario ADD CONSTRAINT EXP_HITO_HORARIO_R_7 CHECK (hora_apertura < hora_cierre);
+
+ALTER TABLE evento_temporal ADD CONSTRAINT EXP_EVENTO_TEMPORAL_R_15 CHECK (fecha_fin >= fecha_inicio);
+
+ALTER TABLE parada ADD CONSTRAINT EXP_PARADA_R_7 CHECK (hora_apertura < hora_cierre);
+
+ALTER TABLE secuencia ADD CONSTRAINT EXP_SECUENCIA_R_20 CHECK (secuencia_numerica <> 1 OR (tiempo_desde_anterior = 0 AND distancia = 0));
+
+ALTER TABLE comercio ADD CONSTRAINT EXP_COMERCIO_R_7 CHECK (hora_apertura < hora_cierre);
+
+ALTER TABLE experiencia ADD CONSTRAINT EXP_EXPERIENCIA_R_1 CHECK (fecha_vencimiento > fecha_activacion);
+
+-- T13: la clave del hito va completa o no va
+ALTER TABLE credencial ADD CONSTRAINT EXP_CREDENCIAL_T_13 CHECK (num_nulls(nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) IN (0, 4));
+
+-- R13: o es de un hito o es de un servicio, nunca las dos ni ninguna
+ALTER TABLE credencial ADD CONSTRAINT EXP_CREDENCIAL_R_13 CHECK ((nombre_hito IS NULL) <> (nombre_servicio IS NULL));
+
+-- R14: canjeado = tiene fecha de canje = tiene validador, y se canjea el dia programado
+ALTER TABLE credencial ADD CONSTRAINT EXP_CREDENCIAL_R_14 CHECK ((estado_pase = 'canjeado') = (fecha_hora_canje IS NOT NULL)
+    AND (estado_pase = 'canjeado') = (id_validador IS NOT NULL));
+
+ALTER TABLE credencial ADD CONSTRAINT EXP_CREDENCIAL_R_14_2 CHECK (fecha_hora_canje IS NULL OR fecha_hora_canje::date = fecha_hora_programada::date);
+
+ALTER TABLE recorrido ADD CONSTRAINT EXP_RECORRIDO_R_19 CHECK (NOT completado OR fecha_fin IS NOT NULL);
+
+ALTER TABLE recorrido ADD CONSTRAINT EXP_RECORRIDO_R_19_2 CHECK (fecha_fin IS NULL OR fecha_fin > fecha_inicio);
+
+-- R8
+ALTER TABLE incidencia ADD CONSTRAINT EXP_INCIDENCIA_R_8 CHECK (fecha_estimada_resolucion >= fecha_hora_deteccion::date);
+
+ALTER TABLE incidencia ADD CONSTRAINT EXP_INCIDENCIA_R_8_2 CHECK (fecha_prorroga IS NULL
+    OR (fecha_prorroga > fecha_estimada_resolucion AND justificacion_prorroga IS NOT NULL));
+
+-- T13 y R11: resuelto = tiene cierre (institucion y fecha)
+ALTER TABLE incidencia ADD CONSTRAINT EXP_INCIDENCIA_T_13 CHECK ((rif_cierra IS NULL) = (fecha_cierre IS NULL));
+
+ALTER TABLE incidencia ADD CONSTRAINT EXP_INCIDENCIA_R_11 CHECK ((estado_operativo = 'resuelto') = (rif_cierra IS NOT NULL));
+
+-- R19 (parte de incidencia)
+ALTER TABLE incidencia ADD CONSTRAINT EXP_INCIDENCIA_R_19 CHECK (fecha_cierre IS NULL OR fecha_cierre >= fecha_hora_deteccion::date);

@@ -153,9 +153,14 @@ CREATE USER app_comercio PASSWORD 'comercio123' NOSUPERUSER NOCREATEDB NOCREATER
 CREATE USER app_institucion PASSWORD 'institucion123' NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE rol_institucion;
 CREATE USER app_administrador PASSWORD 'administrador123' NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE rol_administrador;
 
+-- Cuenta de la tarea programada: solo puede correr sp_tareas_diarias
+CREATE USER app_tareas PASSWORD 'tareas123' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+GRANT USAGE ON SCHEMA public TO app_tareas;
+GRANT EXECUTE ON PROCEDURE sp_tareas_diarias TO app_tareas;
+
 DO $$
 BEGIN
-    EXECUTE format('GRANT CONNECT ON DATABASE %I TO app_publico, app_visitante, app_guia, app_comercio, app_institucion, app_administrador',
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO app_publico, app_visitante, app_guia, app_comercio, app_institucion, app_administrador, app_tareas',
                    current_database());
 END;
 $$;
