@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}RutasVenezuela{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+<header>
+  <a class="marca" href="{{ url_for('inicio') }}">RutasVenezuela</a>
+  <span class="usuario">
+    {% if actor %}{{ nombre }} ({{ actor }}) · <a href="{{ url_for('salir') }}">Salir</a>
+    {% else %}<a href="{{ url_for('entrar') }}">Iniciar sesión</a>{% endif %}
+  </span>
+</header>
+<div class="cuerpo">
+  <nav>
+    <h3>Listados</h3>
+    {% for v in menu.listas %}<a href="{{ url_for('lista', vista=v) }}">{{ LISTAS[v].titulo }}</a>{% endfor %}
+    <h3>Consultas</h3>
+    {% for c in menu.consultas %}<a href="{{ url_for('consulta', clave=c) }}">{{ CONSULTAS[c].titulo }}</a>{% endfor %}
+    {% if menu.reportes %}<h3>Reportes</h3>
+    {% for r in menu.reportes %}<a href="{{ url_for('consulta', clave=r) }}">{{ REPORTES[r].titulo }}</a>{% endfor %}{% endif %}
+    <h3>Acciones</h3>
+    {% for f in menu.formularios %}<a href="{{ url_for('formulario', clave=f) }}">{{ FORMULARIOS[f].titulo }}</a>{% endfor %}
+  </nav>
+  <main>
+    {% for categoria, texto in get_flashed_messages(with_categories=true) %}
+      <p class="aviso {{ categoria }}">{{ texto }}</p>
+    {% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{# Tabla con busqueda, orden por columnas y paginado. Todo lo calcula la base (fn_tabla). #}
+{% macro tabla_paginada(tabla, acciones=[]) %}
+<form method="get" class="buscar">
+  {% for k, v in request.args.items() if k not in ('buscar', 'pagina') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <input name="buscar" value="{{ tabla.buscar }}" placeholder="Buscar...">
+  <button>Buscar</button>
+  <span class="total">{{ tabla.total }} resultado(s)</span>
+</form>
+<div class="tabla">
+<table>
+  <thead><tr>
+    {% for c in tabla.columnas %}
+      {% set baja = tabla.orden == c and not tabla.desc %}
+      <th><a href="{{ url_con(orden=c, desc='1' if baja else '0', pagina=1) }}">{{ c | encabezado }}
+        {% if tabla.orden == c %}{{ '▼' if tabla.desc else '▲' }}{% endif %}</a></th>
+    {% endfor %}
+    {% if acciones %}<th></th>{% endif %}
+  </tr></thead>
+  <tbody>
+    {% for fila in tabla.filas %}
+    <tr>
+      {% for c in tabla.columnas %}<td>{{ fila[c] | mostrar }}</td>{% endfor %}
+      {% if acciones %}<td class="acciones">
+        {% for texto, destino, campo in acciones %}<a href="{{ url_destino(destino, campo, fila[tabla.columnas[0]]) }}">{{ texto }}</a>{% endfor %}
+      </td>{% endif %}
+    </tr>
+    {% else %}
+    <tr><td colspan="{{ tabla.columnas | length + 1 }}">No hay resultados.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="paginas">
+  {% if tabla.pagina > 1 %}<a href="{{ url_con(pagina=tabla.pagina - 1) }}">« Anterior</a>{% endif %}
+  Página {{ tabla.pagina }} de {{ tabla.paginas }}
+  {% if tabla.pagina < tabla.paginas %}<a href="{{ url_con(pagina=tabla.pagina + 1) }}">Siguiente »</a>{% endif %}
+</p>
+{% endmacro %}

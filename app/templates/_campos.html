@@ -1,0 +1,32 @@
+{# Un campo de formulario segun su tipo. Los valores posibles vienen de la base. #}
+{% macro campo(c, opciones, elegidos) %}
+  {% set valor = elegidos.get(c.nombre, '') %}
+  {% if c.tipo == 'sesion' %}
+  {% elif c.tipo in ('lista', 'opciones', 'fijas', 'varios') %}
+    {% set multiple = c.tipo == 'varios' or c.multiple %}
+    <label>{{ c.etiqueta }}
+      <select name="{{ c.nombre }}" {% if multiple %}multiple size="6"{% elif not c.opcional %}required{% endif %}>
+        {% if not multiple %}<option value="">{{ '(ninguno)' if c.opcional else 'Elegir...' }}</option>{% endif %}
+        {% for v, texto in opciones.get(c.nombre, []) %}
+          <option value="{{ v }}" {% if v|string == valor or v|string in elegidos.getlist(c.nombre) %}selected{% endif %}>{{ texto }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  {% elif c.tipo == 'sino' %}
+    <label>{{ c.etiqueta }}
+      <select name="{{ c.nombre }}">
+        {% if c.opcional %}<option value="">(cualquiera)</option>{% endif %}
+        <option value="true" {% if valor == 'true' %}selected{% endif %}>sí</option>
+        <option value="false" {% if valor == 'false' %}selected{% endif %}>no</option>
+      </select>
+    </label>
+  {% elif c.tipo == 'area' %}
+    <label>{{ c.etiqueta }} <textarea name="{{ c.nombre }}" rows="3" {% if not c.opcional %}required{% endif %}>{{ valor }}</textarea></label>
+  {% else %}
+    {% set tipos = {'numero': 'number', 'decimal': 'number', 'fecha': 'date', 'hora': 'time', 'fechahora': 'datetime-local', 'clave': 'password'} %}
+    <label>{{ c.etiqueta }}
+      <input name="{{ c.nombre }}" type="{{ tipos.get(c.tipo, 'text') }}" value="{{ valor }}"
+             {% if c.tipo == 'decimal' %}step="any"{% endif %} {% if not c.opcional %}required{% endif %}>
+    </label>
+  {% endif %}
+{% endmacro %}

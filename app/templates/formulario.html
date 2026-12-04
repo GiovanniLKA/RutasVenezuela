@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_campos.html" import campo %}
+{% block titulo %}{{ pantalla.titulo }}{% endblock %}
+{% block contenido %}
+<h1>{{ pantalla.titulo }}</h1>
+<form method="post" class="formulario">
+  {% for c in campos %}{{ campo(c, opciones, elegidos) }}{% endfor %}
+  <button>Guardar</button>
+</form>
+{% if ayuda %}
+<h3>Puntos disponibles</h3>
+<div class="tabla"><table>
+  <thead><tr>{% for c in ayuda.columnas %}<th>{{ c | encabezado }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for f in ayuda.filas %}<tr>{% for c in ayuda.columnas %}<td>{{ f[c] | mostrar }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

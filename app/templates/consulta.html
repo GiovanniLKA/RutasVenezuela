@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_campos.html" import campo %}
+{% from "_tabla.html" import tabla_paginada %}
+{% block titulo %}{{ pantalla.titulo }}{% endblock %}
+{% block contenido %}
+<h1>{{ pantalla.titulo }}</h1>
+{% if campos | rejectattr('tipo', 'equalto', 'sesion') | list %}
+<form method="get" class="formulario filtros">
+  <input type="hidden" name="ver" value="1">
+  {% for c in campos %}{{ campo(c, opciones, elegidos) }}{% endfor %}
+  <button>Ver</button>
+</form>
+{% endif %}
+{% if tabla %}
+  {% if es_reporte %}<p class="no-imprimir"><button onclick="window.print()">Imprimir o guardar en PDF</button></p>{% endif %}
+  {{ tabla_paginada(tabla) }}
+{% endif %}
+{% endblock %}
