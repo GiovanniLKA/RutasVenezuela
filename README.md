@@ -21,6 +21,7 @@ Proyecto de Sistemas de Bases de Datos I, UCAB, prof. Marlene Goncalves.
 | `sql/` | Scripts de la base de datos, numerados en el orden en que se ejecutan (ver `sql/LEEME.md`) |
 | `app/` | Aplicación web: `app.py` (rutas), `db.py` (conexión), `pantallas.py` (qué muestra cada pantalla), `templates/` y `static/` |
 | `crear_base.bat` | Crea la base completa en Windows con un doble clic |
+| `docs/` | Diseño de la primera entrega (ERE, modelo relacional, restricciones), dónde quedó implementada cada restricción, y capturas de la app |
 | `tareas/` | La tarea programada diaria (`tarea_diaria.bat`) y el script que la registra en Windows (`programar_tarea.bat`) |
 
 ## Paso a paso para desplegar
@@ -55,6 +56,12 @@ psql -U postgres -d rutasvenezuela -f sql/10_datos.sql
 En Linux o macOS, la primera línea es `export PGCLIENTENCODING=UTF8`. **Esa línea es importante**: los scripts tienen tildes y eñes, y sin ella la terminal de Windows los lee mal.
 
 Al terminar, `10_datos.sql` muestra cuántas filas quedaron en cada tabla. Ninguna debe estar en 0.
+
+Para comprobar que todo funciona, `sql/11_pruebas.sql` prueba cada restricción, trigger, procedimiento, consulta, reporte y permiso. Muestra `OK` o `FALLO` en cada una y deshace lo que hace, así que los datos de prueba quedan iguales:
+
+```
+psql -U postgres -d rutasvenezuela -f sql/11_pruebas.sql
+```
 
 ### 3. Instalar y correr la aplicación
 
@@ -147,6 +154,25 @@ Borra las tablas, la base y las cuentas y roles creados por `09_seguridad.sql`. 
 | Mantenimiento | 6 cuentas fijas. | Un rol por cada usuario de la plataforma (miles), más sus permisos. |
 
 Se eligió una cuenta por rol. Los privilegios siguen siendo distintos para cada actor y los controla PostgreSQL, sin darle a la app el poder de crear roles ni manejar contraseñas de la base. Lo que se pierde es la auditoría por persona dentro de PostgreSQL. A cambio, cada operación queda registrada con el usuario que la hizo (`id_usuario_genera`, el documento del visitante, el validador, etc.).
-- **Reportes:** son reportes nativos de la aplicación web (REP-01 a REP-06). Cada uno tiene filtros y un botón para imprimir o guardar en PDF desde el navegador.
+- **Reportes:** son reportes nativos de la aplicación web (REP-01 a REP-06). Cada uno tiene filtros, un botón para imprimir o guardar en PDF desde el navegador y un enlace para descargarlo en CSV. Los listados también se pueden descargar en CSV.
+- **Página de inicio:** un panel de indicadores (hitos, rutas, paradas activas, credenciales canjeadas, incidencias activas…) calculado por la función `fn_indicadores`.
 - **Nombres de las restricciones:** `PK_tabla`, `AK_tabla`, `FK_tabla_referenciada`, `DOM_tabla__columna` (dominio) y `EXP_tabla_R_n` (restricción explícita Rn del documento de diseño).
-- **Pruebas de las restricciones:** al final de `sql/10_datos.sql` hay ejemplos comentados que **deben fallar** (R5, R6, R9, R10, R12, R13, R14, R16, R18, T5, T12), para mostrar que las reglas se cumplen.
+- **Pruebas:** `sql/11_pruebas.sql` (51 pruebas) y, al final de `sql/10_datos.sql`, ejemplos comentados que **deben fallar**, para mostrarlos uno por uno. En `docs/LEEME.md` está dónde quedó implementada cada restricción del diseño.
+
+## Capturas
+
+Página de inicio con el panel de indicadores:
+
+![Inicio](docs/capturas/1_inicio.png)
+
+Listado con búsqueda, orden por columnas y paginado (aquí, las rutas ordenadas por calificación):
+
+![Listado de rutas](docs/capturas/2_listado_rutas.png)
+
+Formulario que llama a un procedimiento almacenado (compra de una credencial):
+
+![Formulario](docs/capturas/3_formulario.png)
+
+Reporte REP-06 con sus filtros, impresión a PDF y descarga en CSV:
+
+![Reporte](docs/capturas/4_reporte.png)
