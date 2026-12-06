@@ -72,7 +72,20 @@ En Linux o macOS: `python3 -m venv venv`, `source venv/bin/activate`, y lo demá
 
 Abrir **http://localhost:5000** en el navegador.
 
-Si PostgreSQL no está en `localhost:5432`, antes de `python app.py` se puede indicar dónde está con las variables `RV_HOST`, `RV_PUERTO` y `RV_BASE` (por ejemplo `set RV_PUERTO=5433`).
+Si PostgreSQL no está en `localhost:5432`, antes de `python app.py` se puede indicar dónde está con las variables `RV_HOST`, `RV_PUERTO` y `RV_BASE`. La app también toma el puerto de `PGPORT`, el mismo que usa `psql`.
+
+### Si el puerto 5432 ya está ocupado
+
+Pasa cuando en la computadora ya hay otro PostgreSQL instalado (por ejemplo, como servicio de Windows). Se puede usar un segundo servidor en otro puerto, por ejemplo el 5433, y avisarle a todo con una sola variable antes de empezar:
+
+```
+set PGPORT=5433
+crear_base.bat
+cd app
+python app.py
+```
+
+`crear_base.bat`, la app y `psql` toman el puerto de `PGPORT`. Para la tarea programada, el puerto se cambia en `tareas\tarea_diaria.bat`.
 
 ### 4. Usuarios de prueba
 

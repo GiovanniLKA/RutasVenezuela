@@ -7,7 +7,7 @@ from flask import session
 
 BASE = {
     "host": os.environ.get("RV_HOST", "localhost"),
-    "port": os.environ.get("RV_PUERTO", "5432"),
+    "port": os.environ.get("RV_PUERTO", os.environ.get("PGPORT", "5432")),
     "dbname": os.environ.get("RV_BASE", "rutasvenezuela"),
 }
 

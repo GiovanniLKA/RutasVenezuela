@@ -2,6 +2,9 @@
 rem Crea la base rutasvenezuela completa (PostgreSQL 16 con psql en el PATH)
 chcp 65001 > nul
 set PGCLIENTENCODING=UTF8
+rem puerto de PostgreSQL: 5432 salvo que se indique otro antes (por ejemplo: set PGPORT=5433)
+if not defined PGPORT set PGPORT=5432
+echo Usando PostgreSQL en el puerto %PGPORT%
 set /p PGPASSWORD=Contrasena del usuario postgres: 
 cd /d "%~dp0"
 
