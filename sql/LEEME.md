@@ -15,4 +15,5 @@ Se ejecutan en este orden sobre una base vacía (PostgreSQL 16):
 | `08_indices.sql` | Índices | listo |
 | `09_seguridad.sql` | Roles, usuarios y privilegios | listo |
 | `10_datos.sql` | Datos de prueba en todas las tablas | listo |
+| `11_pruebas.sql` | Prueba cada restricción, trigger, procedimiento, consulta, reporte y permiso (muestra OK o FALLO y no cambia los datos) | listo |
 | `99_borrar_todo.sql` | Borra todo lo anterior | listo |
