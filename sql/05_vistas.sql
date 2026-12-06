@@ -42,6 +42,7 @@ $$ LANGUAGE plpgsql;
 
 -- Lo mismo, pero sobre el resultado de una consulta o reporte (una funcion que devuelve una tabla).
 -- Los argumentos llegan como texto y PostgreSQL los convierte al tipo de cada parametro.
+-- Sin columna de orden se respeta el orden en que la funcion devuelve las filas (WITH ORDINALITY).
 -- Corre con los permisos de quien llama: si no tiene EXECUTE sobre esa funcion, falla.
 CREATE FUNCTION fn_tabla_funcion(
     p_funcion    VARCHAR,
@@ -59,12 +60,12 @@ BEGIN
     FROM unnest(p_argumentos) WITH ORDINALITY AS t(a, n);
 
     RETURN QUERY EXECUTE format(
-        'SELECT row_to_json(f), count(*) OVER () FROM %I(%s) f
+        'SELECT (to_jsonb(f) - ''ordinality'')::json, count(*) OVER () FROM %I(%s) WITH ORDINALITY f
          WHERE f::text ILIKE $1
          ORDER BY f.%s %s NULLS LAST
          LIMIT $2 OFFSET $3',
         p_funcion, coalesce(v_argumentos, ''),
-        quote_ident(coalesce(p_orden, (SELECT columna FROM fn_columnas(p_funcion) LIMIT 1))),
+        quote_ident(coalesce(p_orden, 'ordinality')),
         CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
     USING '%' || coalesce(p_buscar, '') || '%', p_tamano, (greatest(p_pagina, 1) - 1) * p_tamano;
 END;
