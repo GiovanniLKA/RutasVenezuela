@@ -21,6 +21,11 @@ h1 { margin-top: 0; font-size: 24px; color: #1f5e3b; }
 input, select, textarea { padding: 6px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; font-family: inherit; }
 .buscar { margin: 12px 0; display: flex; gap: 6px; align-items: center; }
 .total { color: #666; font-size: 13px; }
+.descargar { margin-left: auto; font-size: 13px; color: #1f5e3b; }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
+.indicador { display: flex; flex-direction: column; gap: 4px; padding: 14px; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+.indicador .valor { font-size: 26px; font-weight: bold; color: #1f5e3b; }
+.indicador .nombre { font-size: 13px; color: #555; }
 .tabla { overflow-x: auto; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 7px 9px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
@@ -28,5 +33,5 @@ th { background: #eef3f0; white-space: nowrap; }
 th a { color: #1f5e3b; text-decoration: none; }
 td.acciones a { margin-right: 8px; white-space: nowrap; font-size: 13px; }
 .paginas { display: flex; gap: 14px; align-items: center; }
-@media print { nav, header, .buscar, .filtros, .no-imprimir, .paginas a { display: none; } main { padding: 0; } }
+@media print { nav, header, .buscar, .descargar, .filtros, .no-imprimir, .paginas a { display: none; } main { padding: 0; } }
 @media (max-width: 800px) { .cuerpo { flex-direction: column; } nav { width: auto; } }

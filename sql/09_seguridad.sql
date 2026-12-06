@@ -76,7 +76,8 @@ TO rol_publico;
 GRANT EXECUTE ON FUNCTION fn_tabla, fn_tabla_funcion, fn_columnas, fn_opciones, fn_usuario_actual, fn_nombre_ruta,
                           fn_promedio, fn_distancia, fn_iniciar_sesion, fn_ficha_hito, fn_rutas_del_hito,
                           fn_evaluaciones_hito, fn_secuencia_ruta, fn_rutas_por_zona, fn_servicios_en_ruta,
-                          fn_evaluaciones_ruta, fn_recursos_cercanos, fn_paradas_ruta, fn_experiencias_vigentes
+                          fn_evaluaciones_ruta, fn_recursos_cercanos, fn_paradas_ruta, fn_experiencias_vigentes,
+                          fn_indicadores
 TO rol_publico;
 
 GRANT EXECUTE ON PROCEDURE sp_registrar_visitante TO rol_publico;

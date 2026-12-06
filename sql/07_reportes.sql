@@ -183,3 +183,18 @@ RETURNS TABLE (posicion BIGINT, ruta VARCHAR, tipo TEXT, estado VARCHAR, municip
     FROM datos
     ORDER BY estado, municipio, 1;
 $$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
+
+
+-- Panel de indicadores de la pagina de inicio (numeros generales, sin datos de personas)
+CREATE FUNCTION fn_indicadores() RETURNS TABLE (indicador TEXT, valor TEXT) AS $$
+    SELECT 'Hitos', count(*)::text FROM hito
+    UNION ALL SELECT 'Rutas turísticas', count(*)::text FROM ruta_turistica
+    UNION ALL SELECT 'Paradas activas', count(*)::text FROM parada WHERE estado_disponibilidad = 'activa'
+    UNION ALL SELECT 'Visitantes registrados', count(*)::text FROM visitante
+    UNION ALL SELECT 'Visitas registradas', count(*)::text FROM visita
+    UNION ALL SELECT 'Credenciales canjeadas', count(*)::text FROM credencial WHERE estado_pase = 'canjeado'
+    UNION ALL SELECT 'Incidencias activas', count(*)::text FROM incidencia WHERE estado_operativo = 'activo'
+    UNION ALL SELECT 'Evaluaciones verificadas',
+              coalesce(round(100.0 * count(*) FILTER (WHERE marca_verificacion) / nullif(count(*), 0)), 0) || ' %'
+              FROM evaluacion;
+$$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;

@@ -5,6 +5,7 @@
   <input name="buscar" value="{{ tabla.buscar }}" placeholder="Buscar...">
   <button>Buscar</button>
   <span class="total">{{ tabla.total }} resultado(s)</span>
+  <a class="descargar" href="{{ url_con(formato='csv') }}">Descargar CSV</a>
 </form>
 <div class="tabla">
 <table>

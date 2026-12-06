@@ -2,10 +2,12 @@
 # La app no tiene logica de negocio: muestra pantallas, llama a los procedimientos (CALL sp_...)
 # y a las funciones (SELECT * FROM fn_...) de PostgreSQL, y muestra lo que devuelven.
 # El paginado, la busqueda y el orden de las tablas tambien los hace la base (fn_tabla).
+import csv
+import io
 import math
 
 import psycopg2
-from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask import Flask, Response, abort, flash, redirect, render_template, request, session, url_for
 
 from db import consultar, ejecutar, mensaje_error
 from pantallas import CONSULTAS, FORMULARIOS, LISTAS, MENU, REPORTES
@@ -61,7 +63,13 @@ def encabezado(columna):
 
 @app.route("/")
 def inicio():
-    return render_template("inicio.html")
+    # panel de indicadores: los numeros los calcula la base (fn_indicadores)
+    try:
+        _, indicadores = consultar("SELECT indicador, valor FROM fn_indicadores()")
+    except psycopg2.Error as e:
+        flash(mensaje_error(e), "error")
+        indicadores = []
+    return render_template("inicio.html", indicadores=indicadores)
 
 
 @app.route("/entrar", methods=["GET", "POST"])
@@ -93,12 +101,31 @@ def parametros_tabla():
     return dict(buscar=request.args.get("buscar", ""),
                 orden=request.args.get("orden") or None,
                 desc=request.args.get("desc") == "1",
-                pagina=max(int(request.args.get("pagina", 1)), 1))
+                pagina=max(int(request.args.get("pagina", 1)), 1),
+                tamano=FILAS_POR_PAGINA)
+
+
+def pedir_csv():
+    return request.args.get("formato") == "csv"
+
+
+def respuesta_csv(nombre, tabla):
+    """La tabla completa (con la busqueda y el orden elegidos) como archivo CSV para Excel."""
+    salida = io.StringIO()
+    escritor = csv.writer(salida, delimiter=";")
+    escritor.writerow(tabla["columnas"])
+    for fila in tabla["filas"]:
+        escritor.writerow([mostrar(fila[c]) for c in tabla["columnas"]])
+    return Response("\ufeff" + salida.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={nombre}.csv"})
 
 
 def armar_tabla(nombre, sql, argumentos, p):
     """Llama a fn_tabla o fn_tabla_funcion y prepara lo que necesita la plantilla."""
-    _, filas = consultar(sql, argumentos + (p["buscar"], p["orden"], p["desc"], p["pagina"], FILAS_POR_PAGINA))
+    if pedir_csv():
+        # para el CSV se piden todas las filas en una sola pagina
+        p = dict(p, pagina=1, tamano=100000)
+    _, filas = consultar(sql, argumentos + (p["buscar"], p["orden"], p["desc"], p["pagina"], p["tamano"]))
     _, cols = consultar("SELECT columna FROM fn_columnas(%s)", (nombre,))
     total = filas[0][1] if filas else 0
     return dict(columnas=[c[0] for c in cols], filas=[f[0] for f in filas], total=total,
@@ -112,6 +139,8 @@ def lista(vista):
         abort(404)
     try:
         tabla = armar_tabla(vista, "SELECT * FROM fn_tabla(%s, %s, %s, %s, %s, %s)", (vista,), parametros_tabla())
+        if pedir_csv():
+            return respuesta_csv(vista, tabla)
     except psycopg2.Error as e:
         flash(mensaje_error(e), "error")
         tabla = None
@@ -221,6 +250,8 @@ def consulta(clave):
             tabla = armar_tabla(pantalla["funcion"], "SELECT * FROM fn_tabla_funcion(%s, %s::text[], %s, %s, %s, %s, %s)",
                                 (pantalla["funcion"], [None if a is None else str(a) for a in argumentos]),
                                 parametros_tabla())
+            if pedir_csv():
+                return respuesta_csv(clave, tabla)
         except psycopg2.Error as e:
             flash(mensaje_error(e), "error")
     try:
