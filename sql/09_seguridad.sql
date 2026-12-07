@@ -70,14 +70,15 @@ GRANT USAGE ON SCHEMA public TO rol_publico;
 -- ===== rol_publico: catalogo, consultas, inicio de sesion y registro =====
 
 GRANT SELECT ON v_hitos, v_rutas, v_secuencias, v_puntos, v_paradas, v_vias, v_categorias, v_eventos,
-                v_servicios, v_experiencias_vigentes, v_evaluaciones, v_afectados, v_evaluables, v_comercios, v_guias
+                v_servicios, v_experiencias_vigentes, v_evaluaciones, v_afectados, v_evaluables, v_comercios, v_guias,
+                v_editar_servicio
 TO rol_publico;
 
 GRANT EXECUTE ON FUNCTION fn_tabla, fn_tabla_funcion, fn_columnas, fn_opciones, fn_usuario_actual, fn_nombre_ruta,
                           fn_promedio, fn_distancia, fn_iniciar_sesion, fn_ficha_hito, fn_rutas_del_hito,
                           fn_evaluaciones_hito, fn_secuencia_ruta, fn_rutas_por_zona, fn_servicios_en_ruta,
                           fn_evaluaciones_ruta, fn_recursos_cercanos, fn_paradas_ruta, fn_experiencias_vigentes,
-                          fn_indicadores
+                          fn_indicadores, fn_fila, fn_explicar_error
 TO rol_publico;
 
 GRANT EXECUTE ON PROCEDURE sp_registrar_visitante TO rol_publico;
@@ -86,7 +87,7 @@ GRANT EXECUTE ON PROCEDURE sp_registrar_visitante TO rol_publico;
 -- ===== rol_visitante =====
 
 GRANT SELECT ON v_mis_credenciales, v_mis_recorridos, v_mis_visitas, v_mis_evaluaciones, v_mis_notificaciones,
-                v_mis_rutas_seguidas, v_mis_incidencias
+                v_mis_rutas_seguidas, v_mis_incidencias, v_editar_evaluacion, v_mis_datos_visitante
 TO rol_visitante;
 
 GRANT EXECUTE ON PROCEDURE sp_crear_ruta_dinamica, sp_iniciar_recorrido, sp_terminar_recorrido, sp_registrar_visita,
@@ -101,7 +102,9 @@ GRANT EXECUTE ON FUNCTION fn_rep_historial, fn_rep_progreso, fn_nivel_actual, fn
 
 -- ===== rol_guia =====
 
-GRANT SELECT ON v_mis_experiencias, v_credenciales_por_canjear, v_mis_incidencias TO rol_guia;
+GRANT SELECT ON v_mis_experiencias, v_credenciales_por_canjear, v_mis_incidencias, v_editar_experiencia,
+                v_mis_datos_guia
+TO rol_guia;
 
 GRANT EXECUTE ON PROCEDURE sp_adscribir_guia, sp_quitar_adscripcion, sp_crear_experiencia, sp_modificar_experiencia,
                            sp_eliminar_experiencia, sp_canjear_credencial, sp_reportar_incidencia,
@@ -113,7 +116,9 @@ GRANT EXECUTE ON FUNCTION fn_ver_credencial, fn_rep_guia TO rol_guia;
 
 -- ===== rol_comercio =====
 
-GRANT SELECT ON v_mis_servicios, v_mis_experiencias, v_credenciales_por_canjear TO rol_comercio;
+GRANT SELECT ON v_mis_servicios, v_mis_experiencias, v_credenciales_por_canjear, v_editar_experiencia,
+                v_mis_datos_comercio
+TO rol_comercio;
 
 GRANT EXECUTE ON PROCEDURE sp_crear_servicio, sp_modificar_servicio, sp_eliminar_servicio, sp_crear_experiencia,
                            sp_modificar_experiencia, sp_eliminar_experiencia, sp_canjear_credencial,
@@ -125,7 +130,8 @@ GRANT EXECUTE ON FUNCTION fn_ver_credencial, fn_rep_comercio, fn_rep_comercio_ex
 
 -- ===== rol_institucion =====
 
-GRANT SELECT ON v_incidencias, v_colecciones, v_mis_incidencias TO rol_institucion;
+GRANT SELECT ON v_incidencias, v_colecciones, v_mis_incidencias, v_editar_incidencia, v_mis_datos_institucion
+TO rol_institucion;
 
 GRANT EXECUTE ON PROCEDURE sp_reportar_incidencia, sp_validar_incidencia, sp_prorrogar_incidencia,
                            sp_cerrar_incidencia, sp_modificar_incidencia, sp_crear_coleccion, sp_eliminar_coleccion,

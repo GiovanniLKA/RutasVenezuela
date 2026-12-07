@@ -25,16 +25,21 @@ CREATE FUNCTION fn_tabla(
     p_pagina INTEGER,
     p_tamano INTEGER
 ) RETURNS TABLE (fila JSON, total BIGINT) AS $$
+DECLARE
+    v_orden VARCHAR;
 BEGIN
     IF NOT has_table_privilege(p_vista, 'SELECT') THEN
         RAISE EXCEPTION 'No tiene permiso para ver %', p_vista;
     END IF;
+    -- si la columna pedida no existe se ordena por la primera
+    v_orden := coalesce((SELECT columna FROM fn_columnas(p_vista) WHERE columna = p_orden),
+                        (SELECT columna FROM fn_columnas(p_vista) LIMIT 1));
     RETURN QUERY EXECUTE format(
         'SELECT row_to_json(v), count(*) OVER () FROM %I v
          WHERE v::text ILIKE $1
          ORDER BY v.%s %s NULLS LAST
          LIMIT $2 OFFSET $3',
-        p_vista, quote_ident(coalesce(p_orden, (SELECT columna FROM fn_columnas(p_vista) LIMIT 1))),
+        p_vista, quote_ident(v_orden),
         CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
     USING '%' || coalesce(p_buscar, '') || '%', p_tamano, (greatest(p_pagina, 1) - 1) * p_tamano;
 END;
@@ -65,7 +70,7 @@ BEGIN
          ORDER BY f.%s %s NULLS LAST
          LIMIT $2 OFFSET $3',
         p_funcion, coalesce(v_argumentos, ''),
-        quote_ident(coalesce(p_orden, 'ordinality')),
+        quote_ident(coalesce((SELECT columna FROM fn_columnas(p_funcion) WHERE columna = p_orden), 'ordinality')),
         CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
     USING '%' || coalesce(p_buscar, '') || '%', p_tamano, (greatest(p_pagina, 1) - 1) * p_tamano;
 END;
@@ -328,3 +333,194 @@ CREATE VIEW v_credenciales_por_canjear AS
 SELECT c.id, c.visitante, c.destino, c.programada, c.beneficiarios, c.estado
 FROM v_credenciales c
 WHERE c.estado = 'emitido';
+
+
+-- ===== Datos actuales para los formularios de modificar =====
+-- Cada vista tiene una columna por campo del formulario, con el mismo nombre, para que la app
+-- muestre el formulario ya lleno. Las listas van separadas por coma.
+
+-- Una fila de una vista buscada por una columna (con los permisos de quien llama, como fn_tabla)
+CREATE FUNCTION fn_fila(p_vista VARCHAR, p_columna VARCHAR, p_valor VARCHAR) RETURNS JSON AS $$
+DECLARE
+    v_fila JSON;
+BEGIN
+    IF NOT has_table_privilege(p_vista, 'SELECT') THEN
+        RAISE EXCEPTION 'No tiene permiso para ver %', p_vista;
+    END IF;
+    IF p_columna IS NULL THEN
+        EXECUTE format('SELECT row_to_json(v) FROM %I v LIMIT 1', p_vista) INTO v_fila;
+    ELSE
+        EXECUTE format('SELECT row_to_json(v) FROM %I v WHERE v.%I::text = $1 LIMIT 1', p_vista, p_columna)
+        INTO v_fila USING p_valor;
+    END IF;
+    RETURN v_fila;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+CREATE VIEW v_editar_via AS
+SELECT v.id_via AS id, v.nombre_tramo AS tramo, v.tipo, v.condiciones_terreno AS condiciones, v.estado,
+       v.elevacion_inicio AS elev_inicio, v.elevacion_fin AS elev_fin,
+       (SELECT string_agg(m.modo_recorrido, ', ') FROM via_modo m WHERE m.id_via = v.id_via) AS modos
+FROM via v;
+
+CREATE VIEW v_editar_hito AS
+SELECT h.id_evaluable AS id, h.estado_operativo AS operativo, h.libre_acceso AS libre,
+       h.estado_conservacion AS conservacion, h.latitud, h.longitud, h.elevacion, h.altura_estructura AS altura, h.id_via,
+       (SELECT string_agg(c.id_categoria::text, ', ') FROM hito_categoria c
+        WHERE (c.nombre_estado, c.nombre_municipio, c.nombre_parroquia, c.nombre_hito)
+            = (h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito)) AS categorias,
+       x.dias, x.aperturas, x.cierres
+FROM hito h
+LEFT JOIN LATERAL (
+    SELECT string_agg(dia, ', ' ORDER BY hora_apertura, dia) AS dias,
+           string_agg(to_char(hora_apertura, 'HH24:MI'), ', ' ORDER BY hora_apertura, dia) AS aperturas,
+           string_agg(to_char(hora_cierre, 'HH24:MI'), ', ' ORDER BY hora_apertura, dia) AS cierres
+    FROM hito_horario o
+    WHERE (o.nombre_estado, o.nombre_municipio, o.nombre_parroquia, o.nombre_hito)
+        = (h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito)
+) x ON true;
+
+CREATE VIEW v_editar_parada AS
+SELECT p.codigo_terminal AS codigo, p.nombre, p.modalidad_transporte AS modalidad, p.tarifa_basica AS tarifa,
+       p.nivel_adecuacion AS adecuacion, p.latitud, p.longitud, p.elevacion,
+       to_char(p.hora_apertura, 'HH24:MI') AS apertura, to_char(p.hora_cierre, 'HH24:MI') AS cierre,
+       p.estado_disponibilidad AS estado, p.frecuencia_promedio AS frecuencia, p.capacidad_maxima_aforo AS aforo,
+       p.techo_marquesina AS techo, p.iluminacion_nocturna AS iluminacion, p.taquilla, p.vigilancia,
+       p.estacionamiento_transferencia AS estacionamiento, p.resguardo_bicicletas AS bicicletas,
+       (SELECT string_agg(v.id_via::text, ', ') FROM parada_via v WHERE v.codigo_terminal = p.codigo_terminal) AS vias
+FROM parada p;
+
+CREATE VIEW v_editar_ruta AS
+SELECT r.id_ruta AS id, r.duracion_estimada AS duracion, to_char(r.mejor_horario_inicio, 'HH24:MI') AS horario,
+       r.nivel_dificultad AS dificultad,
+       (SELECT string_agg(c.id_categoria::text, ', ') FROM ruta_categoria c WHERE c.id_ruta = r.id_ruta) AS categorias,
+       x.puntos, x.tiempos, x.distancias
+FROM ruta_turistica r
+LEFT JOIN LATERAL (
+    SELECT string_agg(s.id_punto::text, ', ' ORDER BY s.secuencia_numerica) AS puntos,
+           string_agg(s.tiempo_desde_anterior::text, ', ' ORDER BY s.secuencia_numerica) AS tiempos,
+           string_agg(s.distancia::text, ', ' ORDER BY s.secuencia_numerica) AS distancias
+    FROM secuencia s WHERE s.id_ruta = r.id_ruta
+) x ON true;
+
+CREATE VIEW v_editar_categoria AS
+SELECT id_categoria AS id, nombre FROM categoria;
+
+CREATE VIEW v_editar_evento AS
+SELECT id_evento AS id, nombre, fecha_inicio AS inicio, fecha_fin AS fin FROM evento_temporal;
+
+CREATE VIEW v_editar_nivel AS
+SELECT nombre_nivel AS nombre, minimo_rutas AS rutas, minimo_hitos AS hitos, porcentaje_descuento AS descuento FROM nivel;
+
+CREATE VIEW v_editar_anclaje AS
+SELECT id_anclaje AS id, latitud, longitud, altitud_suelo AS altitud, azimut, inclinacion, rotacion,
+       id_recurso_3d AS recurso, radio_activacion AS radio, escala_visualizacion AS escala
+FROM punto_anclaje;
+
+CREATE VIEW v_editar_servicio AS
+SELECT nombre_servicio AS nombre, tipologia FROM servicio;
+
+CREATE VIEW v_editar_incidencia AS
+SELECT numero_reporte AS numero, fecha_estimada_resolucion AS estimada, narrativa, nivel_severidad AS severidad
+FROM incidencia;
+
+-- solo las experiencias del guia o comercio que inicio sesion (el administrador ve todas)
+CREATE VIEW v_editar_experiencia AS
+SELECT e.titulo_representativo AS titulo, e.fecha_activacion AS activacion, e.descripcion, e.precio_total AS precio,
+       e.cupo_maximo AS cupo, e.porcentaje_descuento AS descuento, e.fecha_vencimiento AS vencimiento,
+       e.codigo_promocional AS codigo,
+       (SELECT string_agg(h.id_evaluable::text, ', ') FROM experiencia_hito x
+        JOIN hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        WHERE (x.titulo_representativo, x.fecha_activacion) = (e.titulo_representativo, e.fecha_activacion)) AS hitos,
+       (SELECT string_agg(s.nombre_servicio, ', ') FROM experiencia_servicio s
+        WHERE (s.titulo_representativo, s.fecha_activacion) = (e.titulo_representativo, e.fecha_activacion)) AS servicios
+FROM experiencia e
+LEFT JOIN guia g ON (g.registro_turistico_nacional, g.codigo_licencia) = (e.registro_turistico_nacional, e.codigo_licencia)
+LEFT JOIN comercio c ON c.rif = e.rif_comercio
+WHERE g.id_usuario = fn_usuario_actual() OR c.id_usuario = fn_usuario_actual()
+   OR EXISTS (SELECT 1 FROM administrador a WHERE a.id_usuario = fn_usuario_actual());
+
+CREATE VIEW v_editar_evaluacion AS
+SELECT e.codigo_resena AS id, e.calificacion, e.indice_seguridad_percibida AS seguridad, e.opinion_textual AS opinion
+FROM evaluacion e JOIN visitante v USING (tipo_documento, numero_documento)
+WHERE v.id_usuario = fn_usuario_actual();
+
+-- "Mis datos" de quien inicio sesion
+CREATE VIEW v_mis_datos_visitante AS
+SELECT v.nombres, v.apellidos, v.pais_origen AS pais, v.idioma_nativo AS idioma, v.telefono_emergencia AS telefono,
+       v.grupo_sanguineo AS sangre,
+       (SELECT string_agg(a.especificacion, ', ') FROM visitante_accesibilidad a
+        WHERE (a.tipo_documento, a.numero_documento) = (v.tipo_documento, v.numero_documento)) AS accesibilidad
+FROM visitante v WHERE v.id_usuario = fn_usuario_actual();
+
+CREATE VIEW v_mis_datos_guia AS
+SELECT g.acreditacion_oficial AS acreditacion, g.anios_trayectoria AS anios, g.tarifa_horaria AS tarifa,
+       g.zona_geografica_asignada AS zona,
+       (SELECT string_agg(i.idioma, ', ') FROM guia_idioma i
+        WHERE (i.registro_turistico_nacional, i.codigo_licencia) = (g.registro_turistico_nacional, g.codigo_licencia)) AS idiomas,
+       (SELECT string_agg(e.especialidad, ', ') FROM guia_especialidad e
+        WHERE (e.registro_turistico_nacional, e.codigo_licencia) = (g.registro_turistico_nacional, g.codigo_licencia)) AS especialidades
+FROM guia g WHERE g.id_usuario = fn_usuario_actual();
+
+CREATE VIEW v_mis_datos_comercio AS
+SELECT razon_social AS razon, categoria_comercial AS categoria, aforo_personas AS aforo, numero_permiso_sanitario AS permiso,
+       to_char(hora_apertura, 'HH24:MI') AS apertura, to_char(hora_cierre, 'HH24:MI') AS cierre,
+       cuenta_bancaria_institucional AS cuenta, latitud, longitud, elevacion
+FROM comercio WHERE id_usuario = fn_usuario_actual();
+
+CREATE VIEW v_mis_datos_institucion AS
+SELECT denominacion_oficial AS denominacion, nivel_territorial_competencia AS nivel, nombre_funcionario AS funcionario,
+       decreto_adscripcion AS decreto
+FROM institucion WHERE id_usuario = fn_usuario_actual();
+
+CREATE VIEW v_mis_datos_administrador AS
+SELECT nombre FROM administrador WHERE id_usuario = fn_usuario_actual();
+
+
+-- ===== Mensajes de error claros para la app =====
+-- Recibe lo que informa PostgreSQL (codigo SQLSTATE, restriccion, columna y mensaje) y devuelve un texto
+-- entendible. Las restricciones EXP_ tienen un comentario con la regla (01_tablas.sql).
+CREATE FUNCTION fn_explicar_error(p_codigo VARCHAR, p_restriccion VARCHAR, p_columna VARCHAR, p_mensaje VARCHAR)
+RETURNS TEXT AS $$
+DECLARE
+    v_oid OID;
+    v_comentario TEXT;
+    v_regla TEXT;
+    v_valores TEXT;
+BEGIN
+    IF p_restriccion IS NOT NULL THEN
+        SELECT oid INTO v_oid FROM pg_constraint WHERE conname = lower(p_restriccion) LIMIT 1;
+        v_comentario := obj_description(v_oid, 'pg_constraint');
+        IF v_comentario IS NOT NULL THEN
+            RETURN v_comentario || ' (' || upper(p_restriccion) || ')';
+        ELSIF p_codigo = '23505' THEN
+            RETURN 'Ya existe un registro con esos datos (' || upper(p_restriccion) || ')';
+        ELSIF p_codigo = '23503' AND p_mensaje LIKE 'update or delete%' THEN
+            RETURN 'No se puede borrar o cambiar porque hay otros datos que dependen de este (' || upper(p_restriccion) || ')';
+        ELSIF p_codigo = '23503' THEN
+            RETURN 'Uno de los datos elegidos no existe (' || upper(p_restriccion) || ')';
+        ELSIF p_codigo = '23514' THEN
+            v_regla := pg_get_constraintdef(v_oid);
+            IF v_regla LIKE '%ARRAY[%' THEN   -- dominio con lista de valores
+                SELECT string_agg(m[1], ', ') INTO v_valores FROM regexp_matches(v_regla, '''([^'']+)''', 'g') AS m;
+                RETURN 'Dato no válido: debe ser uno de estos valores: ' || v_valores || ' (' || upper(p_restriccion) || ')';
+            END IF;
+            -- se quitan los tipos y parentesis para que se lea mejor, por ejemplo: azimut >= 0 y azimut <= 360
+            v_regla := translate(regexp_replace(v_regla, '::[a-z ]+', '', 'g'), '()''', '');
+            v_regla := replace(replace(replace(v_regla, 'CHECK ', ''), ' AND ', ' y '), ' OR ', ' o ');
+            RETURN 'Dato no válido: debe cumplirse ' || v_regla || ' (' || upper(p_restriccion) || ')';
+        END IF;
+        RETURN p_mensaje || ' (' || upper(p_restriccion) || ')';
+    END IF;
+    RETURN CASE p_codigo
+        WHEN '23502' THEN 'Falta un dato obligatorio: ' || replace(coalesce(p_columna, ''), '_', ' ')
+        WHEN '22001' THEN 'Uno de los textos es más largo de lo permitido'
+        WHEN '22003' THEN 'Uno de los números es demasiado grande'
+        WHEN '22P02' THEN 'Uno de los datos no tiene el formato correcto (revisa números y listas separadas por coma)'
+        WHEN '22007' THEN 'Una de las fechas u horas no tiene el formato correcto'
+        WHEN '22008' THEN 'Una de las fechas u horas no existe'
+        WHEN '42501' THEN 'No tiene permiso para hacer esto'
+        ELSE p_mensaje
+    END;
+END;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public;

@@ -9,7 +9,7 @@ Se ejecutan en este orden sobre una base vacía (PostgreSQL 16):
 | `02_triggers.sql` | Restricciones que no caben en un CHECK | listo |
 | `03_innovaciones.sql` | Niveles, colecciones y alertas por ruta | listo |
 | `04_procedimientos.sql` | Procedimientos de altas, cambios y bajas (y funciones de apoyo) | listo |
-| `05_vistas.sql` | Vistas de los listados y la función de paginado, búsqueda y orden | listo |
+| `05_vistas.sql` | Vistas de los listados, la función de paginado, búsqueda y orden, las vistas con los datos actuales para los formularios de modificar y los mensajes de error claros | listo |
 | `06_consultas.sql` | Consultas CON-01 a CON-07 | listo |
 | `07_reportes.sql` | Reportes REP-01 a REP-06 | listo |
 | `08_indices.sql` | Índices | listo |
