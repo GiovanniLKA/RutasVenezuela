@@ -54,6 +54,8 @@ $$ LANGUAGE plpgsql;
 
 CALL pg_temp.debe_fallar('D  dominio del tipo de via', $q$
     UPDATE via SET tipo = 'autopista' WHERE id_via = 1 $q$);
+CALL pg_temp.debe_fallar('D19  descuento del nivel entre 0 y 100', $q$
+    CALL sp_crear_nivel('Leyenda', 8, 20, 150) $q$);
 CALL pg_temp.debe_fallar('R1  vencimiento de la experiencia despues de la activacion', $q$
     UPDATE experiencia SET fecha_vencimiento = fecha_activacion - 1 WHERE titulo_representativo = 'Sabores de Falcón' $q$);
 CALL pg_temp.debe_fallar('R7  apertura antes del cierre', $q$

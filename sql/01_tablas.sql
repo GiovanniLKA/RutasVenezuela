@@ -580,7 +580,10 @@ CREATE TABLE nivel (
     minimo_rutas         INTEGER NOT NULL,
     minimo_hitos         INTEGER NOT NULL,
     porcentaje_descuento NUMERIC(5,2) NOT NULL,
-    CONSTRAINT PK_NIVEL PRIMARY KEY (nombre_nivel)
+    CONSTRAINT PK_NIVEL PRIMARY KEY (nombre_nivel),
+    CONSTRAINT DOM_NIVEL__MINIMO_RUTAS CHECK (minimo_rutas >= 0),
+    CONSTRAINT DOM_NIVEL__MINIMO_HITOS CHECK (minimo_hitos >= 0),
+    CONSTRAINT DOM_NIVEL__PORCENTAJE_DESCUENTO CHECK (porcentaje_descuento BETWEEN 0 AND 100)
 );
 
 CREATE TABLE alcanza (
@@ -694,3 +697,23 @@ ALTER TABLE incidencia ADD CONSTRAINT EXP_INCIDENCIA_R_11 CHECK ((estado_operati
 
 -- R19 (parte de incidencia)
 ALTER TABLE incidencia ADD CONSTRAINT EXP_INCIDENCIA_R_19 CHECK (fecha_cierre IS NULL OR fecha_cierre >= fecha_hora_deteccion::date);
+
+
+-- Que dice cada regla con expresion (la app muestra este texto cuando no se cumple, ver fn_explicar_error)
+COMMENT ON CONSTRAINT EXP_HITO_HORARIO_R_7 ON hito_horario IS 'La hora de apertura debe ser anterior a la de cierre';
+COMMENT ON CONSTRAINT EXP_EVENTO_TEMPORAL_R_15 ON evento_temporal IS 'La fecha de fin del evento no puede ser anterior a la de inicio';
+COMMENT ON CONSTRAINT EXP_PARADA_R_7 ON parada IS 'La hora de apertura de la parada debe ser anterior a la de cierre';
+COMMENT ON CONSTRAINT EXP_SECUENCIA_R_20 ON secuencia IS 'El primer punto de la ruta va con 0 minutos y 0 km';
+COMMENT ON CONSTRAINT EXP_COMERCIO_R_7 ON comercio IS 'La hora de apertura del comercio debe ser anterior a la de cierre';
+COMMENT ON CONSTRAINT EXP_EXPERIENCIA_R_1 ON experiencia IS 'La fecha de vencimiento de la experiencia debe ser posterior a la de activación';
+COMMENT ON CONSTRAINT EXP_CREDENCIAL_T_13 ON credencial IS 'El hito de la credencial va completo (estado, municipio, parroquia y nombre) o no va';
+COMMENT ON CONSTRAINT EXP_CREDENCIAL_R_13 ON credencial IS 'La credencial es para un hito o para un servicio, no para los dos ni para ninguno';
+COMMENT ON CONSTRAINT EXP_CREDENCIAL_R_14 ON credencial IS 'Una credencial canjeada debe tener fecha de canje y validador, y una no canjeada no';
+COMMENT ON CONSTRAINT EXP_CREDENCIAL_R_14_2 ON credencial IS 'La credencial solo se puede canjear el día programado';
+COMMENT ON CONSTRAINT EXP_RECORRIDO_R_19 ON recorrido IS 'Un recorrido completado debe tener fecha de fin';
+COMMENT ON CONSTRAINT EXP_RECORRIDO_R_19_2 ON recorrido IS 'La fecha de fin del recorrido debe ser posterior a la de inicio';
+COMMENT ON CONSTRAINT EXP_INCIDENCIA_R_8 ON incidencia IS 'La fecha estimada de resolución no puede ser anterior a la detección';
+COMMENT ON CONSTRAINT EXP_INCIDENCIA_R_8_2 ON incidencia IS 'La prórroga debe ser posterior a la fecha estimada de resolución y llevar justificación';
+COMMENT ON CONSTRAINT EXP_INCIDENCIA_T_13 ON incidencia IS 'Una incidencia cerrada debe tener fecha de cierre y la institución que la cerró';
+COMMENT ON CONSTRAINT EXP_INCIDENCIA_R_11 ON incidencia IS 'Solo una incidencia resuelta tiene institución que la cerró';
+COMMENT ON CONSTRAINT EXP_INCIDENCIA_R_19 ON incidencia IS 'La fecha de cierre no puede ser anterior a la detección';

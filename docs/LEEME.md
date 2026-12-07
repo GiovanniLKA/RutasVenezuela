@@ -6,13 +6,13 @@ Material de la primera entrega (diseño) en el que se basa la implementación:
 |---|---|
 | `ERE.png` | Diagrama entidad-relación extendido |
 | `modelo_relacional.md` | Las tablas del modelo relacional (sección 7.1 del documento de diseño) |
-| `restricciones.md` | Dominios (D1–D18), restricciones explícitas (R1–R20) y de la traducción (T1–T15), en lenguaje natural y lógica de primer orden |
+| `restricciones.md` | Dominios (D1–D19), restricciones explícitas (R1–R20) y de la traducción (T1–T15), en lenguaje natural y lógica de primer orden |
 
 ## Dónde quedó implementada cada restricción
 
 | Restricción | Cómo | Script |
 |---|---|---|
-| D1–D18 (dominios) | `CHECK` con nombre `DOM_<tabla>__<columna>` | `01_tablas.sql` |
+| D1–D19 (dominios) | `CHECK` con nombre `DOM_<tabla>__<columna>` | `01_tablas.sql` |
 | R1, R7, R8, R11, R13, R14 (en parte), R15, R19, R20, T13 | `CHECK` agregado con `ALTER TABLE`, nombre `EXP_<tabla>_R_<n>` | `01_tablas.sql` |
 | R12 | `UNIQUE` (`AK_EVALUACION`) | `01_tablas.sql` |
 | R2, R5, R6, R9, R10, R14 (horario), R16, R17 | Triggers `BEFORE` | `02_triggers.sql` |

@@ -331,14 +331,14 @@ BEGIN
             WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
                 = (NEW.nombre_estado, NEW.nombre_municipio, NEW.nombre_parroquia, NEW.nombre_hito)
               AND dia = v_dia AND v_hora BETWEEN hora_apertura AND hora_cierre) THEN
-            RAISE EXCEPTION 'R14: el hito % no esta abierto el % a las %', NEW.nombre_hito, v_dia, v_hora;
+            RAISE EXCEPTION 'R14: el hito % no esta abierto el % a las %', NEW.nombre_hito, v_dia, to_char(v_hora, 'HH24:MI');
         END IF;
     ELSE
         IF NOT EXISTS (
             SELECT 1 FROM servicio s JOIN comercio c ON c.rif = s.rif_comercio
             WHERE s.nombre_servicio = NEW.nombre_servicio
               AND v_hora BETWEEN c.hora_apertura AND c.hora_cierre) THEN
-            RAISE EXCEPTION 'R14: el comercio del servicio % no esta abierto a las %', NEW.nombre_servicio, v_hora;
+            RAISE EXCEPTION 'R14: el comercio del servicio % no esta abierto a las %', NEW.nombre_servicio, to_char(v_hora, 'HH24:MI');
         END IF;
     END IF;
     RETURN NEW;

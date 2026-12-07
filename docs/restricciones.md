@@ -30,6 +30,7 @@ Según lo acordado con la profesora, las restricciones de dominio se escriben so
 - **D16.** El día de un horario de visita es un día de la semana (lunes a domingo).
 - **D17.** El aforo de un comercio y la capacidad máxima de aforo de una parada son mayores que 0; la secuencia numérica es al menos 1, y el tiempo desde anterior y la distancia no son negativos.
 - **D18.** Libre acceso, completado, leída y los seis elementos del equipamiento de una parada son verdadero o falso.
+- **D19.** Los mínimos de rutas completadas y de hitos visitados de un nivel no son negativos, y su porcentaje de descuento está entre 0 y 100 (agregada en la segunda entrega al revisar la implementación).
 6.1.2 Restricciones explícitas (lenguaje natural y LPO)
 
 - **R1.** La fecha de vencimiento de una experiencia es posterior a su fecha de activación.
