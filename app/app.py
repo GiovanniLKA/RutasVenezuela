@@ -8,9 +8,11 @@ import math
 
 import psycopg2
 from flask import Flask, Response, abort, flash, redirect, render_template, request, session, url_for
+from werkzeug.datastructures import MultiDict
 
 from db import consultar, ejecutar, mensaje_error
-from pantallas import CONSULTAS, FORMULARIOS, LISTAS, MENU, REPORTES
+from pantallas import CATALOGO, CONSULTAS, FORMULARIOS, LISTAS, MENU, REPORTES
+from pdf import tabla_en_pdf
 
 app = Flask(__name__)
 app.secret_key = "rutasvenezuela-ucab-2026"
@@ -30,7 +32,7 @@ def permitido(pantalla):
 def datos_comunes():
     menu = MENU[actor()]
     return dict(menu=menu, LISTAS=LISTAS, CONSULTAS=CONSULTAS, REPORTES=REPORTES, FORMULARIOS=FORMULARIOS,
-                actor=actor(), nombre=session.get("nombre"))
+                CATALOGO=CATALOGO, actor=actor(), nombre=session.get("nombre"))
 
 
 @app.template_global()
@@ -51,6 +53,8 @@ def mostrar(valor):
     texto = str(valor)
     if len(texto) >= 16 and texto[10:11] == "T":   # fechas con hora que vienen en JSON
         texto = texto.replace("T", " ")[:16]
+    if len(texto) == 8 and texto[2] == ":" and texto.endswith(":00"):   # horas: 08:00:00 -> 08:00
+        texto = texto[:5]
     return texto
 
 
@@ -98,15 +102,39 @@ def salir():
 # ---------- listados (vistas) ----------
 
 def parametros_tabla():
+    pagina = request.args.get("pagina", "1")
     return dict(buscar=request.args.get("buscar", ""),
                 orden=request.args.get("orden") or None,
                 desc=request.args.get("desc") == "1",
-                pagina=max(int(request.args.get("pagina", 1)), 1),
+                pagina=int(pagina) if pagina.isdigit() and int(pagina) > 0 else 1,
                 tamano=FILAS_POR_PAGINA)
 
 
 def pedir_csv():
-    return request.args.get("formato") == "csv"
+    return request.args.get("formato") in ("csv", "pdf")
+
+
+def descargar(nombre, titulo, tabla, campos=()):
+    """La tabla completa como CSV o como PDF, segun lo que se pidio."""
+    if request.args.get("formato") == "pdf":
+        return respuesta_pdf(nombre, titulo, tabla, campos)
+    return respuesta_csv(nombre, tabla)
+
+
+def respuesta_pdf(nombre, titulo, tabla, campos):
+    """La tabla completa (con los filtros, la busqueda y el orden elegidos) como PDF."""
+    filtros = []
+    for c in campos:
+        valor = request.args.get(c["nombre"]) if c["tipo"] != "sesion" else None
+        if valor:
+            filtros.append((c["etiqueta"], valor))
+    if tabla["buscar"]:
+        filtros.append(("Búsqueda", tabla["buscar"]))
+    usuario = f"{session['nombre']} ({actor()})" if actor() else "Público"
+    contenido = tabla_en_pdf(titulo, usuario, filtros, [encabezado(c) for c in tabla["columnas"]],
+                             [[mostrar(f[c]) for c in tabla["columnas"]] for f in tabla["filas"]])
+    return Response(contenido, mimetype="application/pdf",
+                    headers={"Content-Disposition": f"attachment; filename={nombre}.pdf"})
 
 
 def respuesta_csv(nombre, tabla):
@@ -140,7 +168,7 @@ def lista(vista):
     try:
         tabla = armar_tabla(vista, "SELECT * FROM fn_tabla(%s, %s, %s, %s, %s, %s)", (vista,), parametros_tabla())
         if pedir_csv():
-            return respuesta_csv(vista, tabla)
+            return descargar(vista, pantalla["titulo"], tabla)
     except psycopg2.Error as e:
         flash(mensaje_error(e), "error")
         tabla = None
@@ -159,7 +187,7 @@ def destino_permitido(destino):
 def url_destino(destino, campo, valor):
     if destino.startswith("c:"):
         return url_for("consulta", clave=destino[2:], **{campo: valor, "ver": 1})
-    return url_for("formulario", clave=destino, **{campo: valor})
+    return url_for("formulario", clave=destino, volver=request.full_path, **{campo: valor})
 
 
 # ---------- formularios (procedimientos) ----------
@@ -201,6 +229,31 @@ def leer_valor(c, datos):
     return texto
 
 
+def datos_actuales(pantalla):
+    """Para los formularios de modificar: los datos que hay hoy en la base (vistas v_editar_* y v_mis_datos_*)."""
+    if not pantalla.get("precargar"):
+        return None
+    vista, campo_clave = pantalla["precargar"]
+    if campo_clave and not request.args.get(campo_clave):
+        return None
+    _, filas = consultar("SELECT fn_fila(%s, %s, %s)", (vista, campo_clave, request.args.get(campo_clave)))
+    fila = filas[0][0] if filas else None
+    if not fila:
+        return None
+    datos = MultiDict(request.args)
+    for c in pantalla["campos"]:
+        valor = fila.get(c["nombre"])
+        if valor is None or c["nombre"] == campo_clave:
+            continue
+        if isinstance(valor, bool):
+            valor = "true" if valor else "false"
+        if c["tipo"] == "varios" or c.get("multiple"):
+            datos.setlist(c["nombre"], str(valor).split(", "))
+        else:
+            datos[c["nombre"]] = str(valor)
+    return datos
+
+
 @app.route("/formulario/<clave>", methods=["GET", "POST"])
 def formulario(clave):
     pantalla = FORMULARIOS.get(clave)
@@ -211,7 +264,7 @@ def formulario(clave):
         valores = tuple(leer_valor(c, request.form) for c in campos)
         try:
             fila = ejecutar(pantalla["sql"], valores)
-            flash("Listo" + (f" (resultado: {fila[0]})" if fila and fila[0] is not None else ""))
+            flash("Listo, se guardó correctamente." + (f" Código generado: {fila[0]}" if fila and fila[0] is not None else ""))
             return redirect(request.args.get("volver") or url_for("inicio"))
         except psycopg2.Error as e:
             flash(mensaje_error(e), "error")
@@ -227,6 +280,11 @@ def formulario(clave):
         _, filas = consultar("SELECT fila FROM fn_tabla(%s, '', NULL, false, 1, 200)", (pantalla["ayuda"],))
         ayuda = dict(columnas=[c[0] for c in cols], filas=[f[0] for f in filas])
     elegidos = request.form if request.method == "POST" else request.args
+    if request.method == "GET":
+        try:
+            elegidos = datos_actuales(pantalla) or elegidos
+        except psycopg2.Error as e:
+            flash(mensaje_error(e), "error")
     return render_template("formulario.html", pantalla=pantalla, campos=campos, opciones=opciones,
                            elegidos=elegidos, ayuda=ayuda)
 
@@ -244,14 +302,15 @@ def consulta(clave):
         abort(404)
     campos = campos_del_actor(pantalla["campos"])
     tabla = None
-    if request.args.get("ver") or not [c for c in campos if c["tipo"] != "sesion"]:
+    # se muestra de una vez si no hay datos obligatorios que pedir (por ejemplo, reportes con filtros opcionales)
+    if request.args.get("ver") or all(c["tipo"] == "sesion" or c.get("opcional") for c in campos):
         argumentos = [leer_valor(c, request.args) for c in campos]
         try:
             tabla = armar_tabla(pantalla["funcion"], "SELECT * FROM fn_tabla_funcion(%s, %s::text[], %s, %s, %s, %s, %s)",
                                 (pantalla["funcion"], [None if a is None else str(a) for a in argumentos]),
                                 parametros_tabla())
             if pedir_csv():
-                return respuesta_csv(clave, tabla)
+                return descargar(clave, pantalla["titulo"], tabla, campos)
         except psycopg2.Error as e:
             flash(mensaje_error(e), "error")
     try:
@@ -261,6 +320,11 @@ def consulta(clave):
         opciones = {}
     return render_template("consulta.html", pantalla=pantalla, clave=clave, campos=campos, opciones=opciones,
                            elegidos=request.args, tabla=tabla, es_reporte=clave in REPORTES)
+
+
+@app.errorhandler(404)
+def no_encontrada(e):
+    return render_template("no_encontrada.html"), 404
 
 
 if __name__ == "__main__":

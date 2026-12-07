@@ -1,19 +1,41 @@
 {% extends "base.html" %}
 {% block titulo %}Iniciar sesión{% endblock %}
+{% block seccion %}Iniciar sesión{% endblock %}
 {% block contenido %}
-<h1>Iniciar sesión</h1>
-<form method="post" class="formulario">
-  <label>Soy
-    <select name="actor">
-      <option value="visitante">Visitante (número de documento)</option>
-      <option value="guia">Guía (registro turístico nacional)</option>
-      <option value="comercio">Comercio (RIF)</option>
-      <option value="institucion">Institución (RIF)</option>
-      <option value="administrador">Administrador (usuario)</option>
-    </select>
-  </label>
-  <label>Identificador <input name="identificador" required></label>
-  <label>Contraseña <input name="contrasena" type="password" required></label>
-  <button>Entrar</button>
-</form>
+<div class="entrada">
+  <div class="entrada-lado">
+    <h2>Bienvenido a RutasVenezuela</h2>
+    <p>Entra con tu cuenta para ver tus credenciales, tus recorridos, tus experiencias o los reportes de tu institución.</p>
+    <ul>
+      <li>Visitantes: credenciales, recorridos, visitas y evaluaciones</li>
+      <li>Guías y comercios: experiencias y canje de credenciales</li>
+      <li>Instituciones: incidencias, colecciones y reportes</li>
+    </ul>
+    <p>¿Eres visitante y no tienes cuenta? <a href="{{ url_for('formulario', clave='registro') }}">Regístrate aquí</a>.</p>
+  </div>
+  <form method="post" class="entrada-form">
+    <h1>Iniciar sesión</h1>
+    <fieldset class="roles">
+      <legend>Soy</legend>
+      {% for valor, texto, pista in [('visitante', 'Visitante', 'Número de documento'), ('guia', 'Guía', 'Registro turístico nacional'),
+                                    ('comercio', 'Comercio', 'RIF'), ('institucion', 'Institución', 'RIF'),
+                                    ('administrador', 'Administrador', 'Usuario')] %}
+      <label class="rol"><input type="radio" name="actor" value="{{ valor }}" data-pista="{{ pista }}"
+             {% if request.form.get('actor', 'visitante') == valor %}checked{% endif %}><span>{{ texto }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label><span id="pista">Identificador</span> <input name="identificador" value="{{ request.form.get('identificador', '') }}" required></label>
+    <label>Contraseña <input name="contrasena" type="password" required></label>
+    <button>Entrar</button>
+  </form>
+</div>
+<script>
+  // muestra que identificador pide cada tipo de usuario
+  function pista() {
+    var elegido = document.querySelector('input[name=actor]:checked');
+    document.getElementById('pista').textContent = elegido.dataset.pista;
+  }
+  document.querySelectorAll('input[name=actor]').forEach(function (r) { r.addEventListener('change', pista); });
+  pista();
+</script>
 {% endblock %}

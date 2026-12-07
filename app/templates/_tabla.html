@@ -1,39 +1,52 @@
-{# Tabla con busqueda, orden por columnas y paginado. Todo lo calcula la base (fn_tabla). #}
+{# Tabla con busqueda, orden por columnas y paginado. Todo lo calcula la base (fn_tabla / fn_tabla_funcion). #}
+{% from "_iconos.html" import icono %}
 {% macro tabla_paginada(tabla, acciones=[]) %}
-<form method="get" class="buscar">
-  {% for k, v in request.args.items() if k not in ('buscar', 'pagina') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-  <input name="buscar" value="{{ tabla.buscar }}" placeholder="Buscar...">
-  <button>Buscar</button>
-  <span class="total">{{ tabla.total }} resultado(s)</span>
-  <a class="descargar" href="{{ url_con(formato='csv') }}">Descargar CSV</a>
-</form>
-<div class="tabla">
-<table>
-  <thead><tr>
-    {% for c in tabla.columnas %}
-      {% set baja = tabla.orden == c and not tabla.desc %}
-      <th><a href="{{ url_con(orden=c, desc='1' if baja else '0', pagina=1) }}">{{ c | encabezado }}
-        {% if tabla.orden == c %}{{ '▼' if tabla.desc else '▲' }}{% endif %}</a></th>
+<div class="tarjeta tabla-tarjeta">
+  <form method="get" class="herramientas">
+    {% for k, v in request.args.items() if k not in ('buscar', 'pagina') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <span class="caja-buscar">{{ icono('buscar') }}<input name="buscar" value="{{ tabla.buscar }}" placeholder="Buscar en la tabla..."></span>
+    <button>Buscar</button>
+    {% if tabla.buscar %}<a class="limpiar" href="{{ url_con(buscar='', pagina=1) }}">Quitar búsqueda</a>{% endif %}
+    <span class="total">{{ tabla.total }} resultado{{ '' if tabla.total == 1 else 's' }}</span>
+    <a class="boton suave" href="{{ url_con(formato='csv') }}">{{ icono('descargar') }} CSV</a>
+    <a class="boton suave pdf" href="{{ url_con(formato='pdf') }}">{{ icono('descargar') }} PDF</a>
+  </form>
+  <div class="tabla">
+  <table>
+    <thead><tr>
+      {% for c in tabla.columnas %}
+        {% set baja = tabla.orden == c and not tabla.desc %}
+        <th><a href="{{ url_con(orden=c, desc='1' if baja else '0', pagina=1) }}" title="Ordenar">{{ c | encabezado }}
+          <span class="flecha">{% if tabla.orden == c %}{{ '▼' if tabla.desc else '▲' }}{% else %}↕{% endif %}</span></a></th>
+      {% endfor %}
+      {% if acciones %}<th class="acciones">Acciones</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for fila in tabla.filas %}
+      <tr>
+        {% for c in tabla.columnas %}{% set v = fila[c] | mostrar %}<td{% if v | length <= 19 %} class="corto"{% endif %}>{{ v }}</td>{% endfor %}
+        {% if acciones %}<td class="acciones">
+          {% for texto, destino, campo in acciones %}<a class="{{ 'peligro' if texto in ('Eliminar', 'Borrar', 'Cancelar') else '' }}"
+             href="{{ url_destino(destino, campo, fila[tabla.columnas[0]]) }}">{{ texto }}</a>{% endfor %}
+        </td>{% endif %}
+      </tr>
+      {% else %}
+      <tr><td class="vacio" colspan="{{ tabla.columnas | length + 1 }}">No hay resultados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if tabla.paginas > 1 %}
+  <nav class="paginas">
+    {% if tabla.pagina > 1 %}<a href="{{ url_con(pagina=tabla.pagina - 1) }}">‹ Anterior</a>{% endif %}
+    {% for n in range(1, tabla.paginas + 1) if n == 1 or n == tabla.paginas or (n - tabla.pagina) | abs <= 2 %}
+      {% if loop.previtem is defined and n - loop.previtem > 1 %}<span>…</span>{% endif %}
+      {% if n == tabla.pagina %}<b>{{ n }}</b>{% else %}<a href="{{ url_con(pagina=n) }}">{{ n }}</a>{% endif %}
     {% endfor %}
-    {% if acciones %}<th></th>{% endif %}
-  </tr></thead>
-  <tbody>
-    {% for fila in tabla.filas %}
-    <tr>
-      {% for c in tabla.columnas %}<td>{{ fila[c] | mostrar }}</td>{% endfor %}
-      {% if acciones %}<td class="acciones">
-        {% for texto, destino, campo in acciones %}<a href="{{ url_destino(destino, campo, fila[tabla.columnas[0]]) }}">{{ texto }}</a>{% endfor %}
-      </td>{% endif %}
-    </tr>
-    {% else %}
-    <tr><td colspan="{{ tabla.columnas | length + 1 }}">No hay resultados.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+    {% if tabla.pagina < tabla.paginas %}<a href="{{ url_con(pagina=tabla.pagina + 1) }}">Siguiente ›</a>{% endif %}
+  </nav>
+  {% else %}
+  <nav class="paginas"><span>Página 1 de 1</span></nav>
+  {% endif %}
 </div>
-<p class="paginas">
-  {% if tabla.pagina > 1 %}<a href="{{ url_con(pagina=tabla.pagina - 1) }}">« Anterior</a>{% endif %}
-  Página {{ tabla.pagina }} de {{ tabla.paginas }}
-  {% if tabla.pagina < tabla.paginas %}<a href="{{ url_con(pagina=tabla.pagina + 1) }}">Siguiente »</a>{% endif %}
-</p>
 {% endmacro %}

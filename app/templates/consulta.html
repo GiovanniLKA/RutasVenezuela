@@ -2,17 +2,18 @@
 {% from "_campos.html" import campo %}
 {% from "_tabla.html" import tabla_paginada %}
 {% block titulo %}{{ pantalla.titulo }}{% endblock %}
+{% block seccion %}{{ 'Reportes' if es_reporte else 'Consultas' }} › {{ pantalla.titulo.split(' · ')[0] }}{% endblock %}
 {% block contenido %}
-<h1>{{ pantalla.titulo }}</h1>
+<div class="encabezado">
+  <h1>{{ pantalla.titulo.split(' · ')[-1] }}</h1>
+  {% if ' · ' in pantalla.titulo %}<span class="etiqueta">{{ pantalla.titulo.split(' · ')[0] }}</span>{% endif %}
+</div>
 {% if campos | rejectattr('tipo', 'equalto', 'sesion') | list %}
-<form method="get" class="formulario filtros">
+<form method="get" class="tarjeta formulario filtros">
   <input type="hidden" name="ver" value="1">
   {% for c in campos %}{{ campo(c, opciones, elegidos) }}{% endfor %}
-  <button>Ver</button>
+  <div class="enviar"><button>{{ 'Generar reporte' if es_reporte else 'Consultar' }}</button></div>
 </form>
 {% endif %}
-{% if tabla %}
-  {% if es_reporte %}<p class="no-imprimir"><button onclick="window.print()">Imprimir o guardar en PDF</button></p>{% endif %}
-  {{ tabla_paginada(tabla) }}
-{% endif %}
+{% if tabla %}{{ tabla_paginada(tabla) }}{% endif %}
 {% endblock %}

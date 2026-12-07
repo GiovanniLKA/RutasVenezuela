@@ -1,19 +1,29 @@
-{# Un campo de formulario segun su tipo. Los valores posibles vienen de la base. #}
-{% macro campo(c, opciones, elegidos) %}
+{# Un campo de formulario segun su tipo. Los valores posibles vienen de la base.
+   clave: el campo que identifica el registro en los formularios de modificar; al cambiarlo se recarga
+   la pagina para traer los datos actuales de ese registro. #}
+{% macro campo(c, opciones, elegidos, clave=None) %}
   {% set valor = elegidos.get(c.nombre, '') %}
+  {% set obligatorio = '' if c.opcional else ' *' %}
   {% if c.tipo == 'sesion' %}
-  {% elif c.tipo in ('lista', 'opciones', 'fijas', 'varios') %}
-    {% set multiple = c.tipo == 'varios' or c.multiple %}
-    <label>{{ c.etiqueta }}
-      <select name="{{ c.nombre }}" {% if multiple %}multiple size="6"{% elif not c.opcional %}required{% endif %}>
-        {% if not multiple %}<option value="">{{ '(ninguno)' if c.opcional else 'Elegir...' }}</option>{% endif %}
+  {% elif c.tipo == 'varios' or c.multiple %}
+    <fieldset class="casillas doble"><legend>{{ c.etiqueta }}{{ obligatorio }}</legend>
+      {% for v, texto in opciones.get(c.nombre, []) %}
+        <label><input type="checkbox" name="{{ c.nombre }}" value="{{ v }}"
+               {% if v|string in elegidos.getlist(c.nombre) %}checked{% endif %}> {{ texto }}</label>
+      {% endfor %}
+    </fieldset>
+  {% elif c.tipo in ('lista', 'opciones', 'fijas') %}
+    <label><span>{{ c.etiqueta }}{{ obligatorio }}</span>
+      <select name="{{ c.nombre }}" {% if not c.opcional %}required{% endif %}
+              {% if c.nombre == clave %}onchange="recargar(this)"{% endif %}>
+        <option value="">{{ '(ninguno)' if c.opcional else 'Elegir...' }}</option>
         {% for v, texto in opciones.get(c.nombre, []) %}
-          <option value="{{ v }}" {% if v|string == valor or v|string in elegidos.getlist(c.nombre) %}selected{% endif %}>{{ texto }}</option>
+          <option value="{{ v }}" {% if v|string == valor %}selected{% endif %}>{{ texto }}</option>
         {% endfor %}
       </select>
     </label>
   {% elif c.tipo == 'sino' %}
-    <label>{{ c.etiqueta }}
+    <label><span>{{ c.etiqueta }}{{ obligatorio }}</span>
       <select name="{{ c.nombre }}">
         {% if c.opcional %}<option value="">(cualquiera)</option>{% endif %}
         <option value="true" {% if valor == 'true' %}selected{% endif %}>sí</option>
@@ -21,12 +31,27 @@
       </select>
     </label>
   {% elif c.tipo == 'area' %}
-    <label>{{ c.etiqueta }} <textarea name="{{ c.nombre }}" rows="3" {% if not c.opcional %}required{% endif %}>{{ valor }}</textarea></label>
+    <label class="doble"><span>{{ c.etiqueta }}{{ obligatorio }}</span>
+      <textarea name="{{ c.nombre }}" rows="3" {% if not c.opcional %}required{% endif %}>{{ valor }}</textarea></label>
   {% else %}
     {% set tipos = {'numero': 'number', 'decimal': 'number', 'fecha': 'date', 'hora': 'time', 'fechahora': 'datetime-local', 'clave': 'password'} %}
-    <label>{{ c.etiqueta }}
+    <label class="{{ 'doble' if c.tipo == 'lista_texto' else '' }}"><span>{{ c.etiqueta }}{{ obligatorio }}</span>
       <input name="{{ c.nombre }}" type="{{ tipos.get(c.tipo, 'text') }}" value="{{ valor }}"
-             {% if c.tipo == 'decimal' %}step="any"{% endif %} {% if not c.opcional %}required{% endif %}>
+             {% if c.ejemplo %}placeholder="Ej.: {{ c.ejemplo }}"{% endif %}
+             {% if c.tipo == 'decimal' %}step="any"{% endif %} {% if not c.opcional %}required{% endif %}
+             {% if c.nombre == clave %}onchange="recargar(this)"{% endif %}>
     </label>
   {% endif %}
+{% endmacro %}
+
+{# se pone una vez por pagina #}
+{% macro script_recargar() %}
+<script>
+  // en los formularios de modificar: al elegir otro registro se vuelve a pedir la pagina con sus datos
+  function recargar(campo) {
+    var url = new URL(window.location.href);
+    url.searchParams.set(campo.name, campo.value);
+    window.location.href = url.toString();
+  }
+</script>
 {% endmacro %}

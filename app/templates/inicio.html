@@ -1,19 +1,48 @@
 {% extends "base.html" %}
+{% from "_iconos.html" import icono %}
+{% block seccion %}Inicio{% endblock %}
 {% block contenido %}
-<h1>Rutas turísticas y culturales de Venezuela</h1>
-<p>Hitos, rutas fijas y dinámicas, paradas de transporte, experiencias, credenciales digitales, evaluaciones e incidencias.</p>
+<section class="portada">
+  <div>
+    <p class="antetitulo">Turismo y cultura de Venezuela</p>
+    <h1>{% if actor %}Hola, {{ nombre }}{% else %}Descubre hitos y rutas de todo el país{% endif %}</h1>
+    <p>Hitos, rutas fijas y dinámicas, paradas de transporte, experiencias, credenciales digitales, evaluaciones e incidencias.</p>
+    {% if not actor %}
+    <p class="botones">
+      <a class="boton claro" href="{{ url_for('lista', vista='v_rutas') }}">{{ icono('ruta') }} Ver rutas</a>
+      <a class="boton borde" href="{{ url_for('entrar') }}">Iniciar sesión</a>
+    </p>
+    {% endif %}
+  </div>
+  <svg class="montanas" viewBox="0 0 320 140" aria-hidden="true">
+    <circle cx="250" cy="38" r="20" fill="#f2b544"/>
+    <path d="M0 140l70-80 40 45 50-70 70 90 30-30 60 45z" fill="#ffffff" opacity=".18"/>
+    <path d="M0 140l90-60 50 40 60-50 120 70z" fill="#ffffff" opacity=".28"/>
+  </svg>
+</section>
+
 {% if indicadores %}
+<h2 class="subtitulo">La plataforma en números</h2>
 <div class="indicadores">
-  {% for nombre, valor in indicadores %}
-  <div class="indicador"><span class="valor">{{ valor }}</span><span class="nombre">{{ nombre }}</span></div>
+  {% for nombre_ind, valor in indicadores %}
+  <div class="indicador"><span class="valor">{{ valor }}</span><span class="nombre">{{ nombre_ind }}</span></div>
   {% endfor %}
 </div>
 {% endif %}
-{% if not actor %}
-<p><a class="boton" href="{{ url_for('entrar') }}">Iniciar sesión</a>
-   <a class="boton secundario" href="{{ url_for('formulario', clave='registro') }}">Registrarme como visitante</a></p>
-<p>Sin iniciar sesión puedes ver el catálogo y hacer las consultas del menú.</p>
-{% else %}
-<p>Usa el menú de la izquierda.</p>
-{% endif %}
+
+<h2 class="subtitulo">Accesos rápidos</h2>
+<div class="accesos">
+  {% set propias = menu.listas | reject('in', CATALOGO) | list %}
+  {% if actor %}
+    {% for v in propias[:6] %}
+      <a class="acceso" href="{{ url_for('lista', vista=v) }}">{{ icono('lista') }}<b>{{ LISTAS[v].titulo }}</b><small>Listado</small></a>
+    {% endfor %}
+    {% for r in menu.reportes[:3] %}
+      <a class="acceso" href="{{ url_for('consulta', clave=r) }}">{{ icono('reporte') }}<b>{{ REPORTES[r].titulo.split(' · ')[-1] }}</b><small>Reporte</small></a>
+    {% endfor %}
+  {% endif %}
+  <a class="acceso" href="{{ url_for('lista', vista='v_rutas') }}">{{ icono('ruta') }}<b>Rutas turísticas</b><small>Catálogo</small></a>
+  <a class="acceso" href="{{ url_for('lista', vista='v_hitos') }}">{{ icono('mapa') }}<b>Hitos</b><small>Catálogo</small></a>
+  <a class="acceso" href="{{ url_for('consulta', clave='rutas_zona') }}">{{ icono('buscar') }}<b>Rutas por zona</b><small>Consulta</small></a>
+</div>
 {% endblock %}

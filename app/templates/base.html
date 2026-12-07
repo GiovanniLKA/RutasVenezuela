@@ -3,28 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}RutasVenezuela{% endblock %}</title>
+  <title>{% block titulo %}Inicio{% endblock %} · RutasVenezuela</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
 </head>
 <body>
-<header>
-  <a class="marca" href="{{ url_for('inicio') }}">RutasVenezuela</a>
-  <span class="usuario">
-    {% if actor %}{{ nombre }} ({{ actor }}) · <a href="{{ url_for('salir') }}">Salir</a>
-    {% else %}<a href="{{ url_for('entrar') }}">Iniciar sesión</a>{% endif %}
-  </span>
-</header>
-<div class="cuerpo">
-  <nav>
-    <h3>Listados</h3>
-    {% for v in menu.listas %}<a href="{{ url_for('lista', vista=v) }}">{{ LISTAS[v].titulo }}</a>{% endfor %}
-    <h3>Consultas</h3>
-    {% for c in menu.consultas %}<a href="{{ url_for('consulta', clave=c) }}">{{ CONSULTAS[c].titulo }}</a>{% endfor %}
-    {% if menu.reportes %}<h3>Reportes</h3>
-    {% for r in menu.reportes %}<a href="{{ url_for('consulta', clave=r) }}">{{ REPORTES[r].titulo }}</a>{% endfor %}{% endif %}
-    <h3>Acciones</h3>
-    {% for f in menu.formularios %}<a href="{{ url_for('formulario', clave=f) }}">{{ FORMULARIOS[f].titulo }}</a>{% endfor %}
-  </nav>
+{% from "_iconos.html" import icono with context %}
+{% macro enlace(url, texto) %}<a href="{{ url }}" {% if request.path == url %}class="activo"{% endif %}>{{ texto }}</a>{% endmacro %}
+<aside class="menu">
+  <a class="marca" href="{{ url_for('inicio') }}">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="28" cy="12" r="5" fill="#f2b544"/>
+      <path d="M2 34l11-16 7 9 5-6 13 13z" fill="#1d6b4f"/>
+      <path d="M13 18l3 4-3 2-2-3z" fill="#fff" opacity=".7"/>
+    </svg>
+    <span>Rutas<b>Venezuela</b></span>
+  </a>
+
+  {% set propias = menu.listas | reject('in', CATALOGO) | list %}
+  {% if propias %}
+  <h3>{{ icono('lista') }} {{ 'Gestión' if actor in ('administrador', 'institucion') else 'Lo mío' }}</h3>
+  {% for v in propias %}{{ enlace(url_for('lista', vista=v), LISTAS[v].titulo) }}{% endfor %}
+  {% endif %}
+
+  <h3>{{ icono('mapa') }} Catálogo</h3>
+  {% for v in menu.listas if v in CATALOGO %}{{ enlace(url_for('lista', vista=v), LISTAS[v].titulo) }}{% endfor %}
+
+  <h3>{{ icono('buscar') }} Consultas</h3>
+  {% for c in menu.consultas %}{{ enlace(url_for('consulta', clave=c), CONSULTAS[c].titulo) }}{% endfor %}
+
+  {% if menu.reportes %}
+  <h3>{{ icono('reporte') }} Reportes</h3>
+  {% for r in menu.reportes %}{{ enlace(url_for('consulta', clave=r), REPORTES[r].titulo) }}{% endfor %}
+  {% endif %}
+
+  <h3>{{ icono('accion') }} Acciones</h3>
+  {% for f in menu.formularios %}{{ enlace(url_for('formulario', clave=f), FORMULARIOS[f].titulo) }}{% endfor %}
+</aside>
+
+<div class="pagina">
+  <header class="barra">
+    <span class="ruta-pagina">{% block seccion %}{% endblock %}</span>
+    {% if actor %}
+      <span class="sesion">
+        <span class="avatar">{{ nombre[:1] }}</span>
+        <span class="quien"><b>{{ nombre }}</b><small>{{ actor | capitalize }}</small></span>
+        <a class="boton suave" href="{{ url_for('salir') }}">{{ icono('salir') }} Salir</a>
+      </span>
+    {% else %}
+      <span class="sesion">
+        <a class="boton suave" href="{{ url_for('formulario', clave='registro') }}">Registrarme</a>
+        <a class="boton" href="{{ url_for('entrar') }}">{{ icono('entrar') }} Iniciar sesión</a>
+      </span>
+    {% endif %}
+  </header>
+
   <main>
     {% for categoria, texto in get_flashed_messages(with_categories=true) %}
       <p class="aviso {{ categoria }}">{{ texto }}</p>

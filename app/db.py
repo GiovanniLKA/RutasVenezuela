@@ -60,11 +60,15 @@ def ejecutar(sql, parametros=()):
 
 
 def mensaje_error(e):
-    """El texto del RAISE EXCEPTION o del error de PostgreSQL."""
+    """El texto del RAISE EXCEPTION, o la explicacion que da la base (fn_explicar_error) del error de PostgreSQL."""
     diag = getattr(e, "diag", None)
-    if diag and diag.constraint_name:
-        # las restricciones tienen nombres que dicen que regla es (por ejemplo EXP_CREDENCIAL_R_13)
-        return "Dato no válido: no se cumple la restricción " + diag.constraint_name.upper()
-    if diag and diag.message_primary:
+    if not diag or not diag.message_primary:
+        return str(e)
+    if e.pgcode == "P0001":   # RAISE EXCEPTION de un trigger o procedimiento: ya viene claro
         return diag.message_primary
-    return str(e)
+    try:
+        _, filas = consultar("SELECT fn_explicar_error(%s, %s, %s, %s)",
+                             (e.pgcode, diag.constraint_name, diag.column_name, diag.message_primary))
+        return filas[0][0]
+    except psycopg2.Error:
+        return diag.message_primary

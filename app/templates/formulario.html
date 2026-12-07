@@ -1,15 +1,25 @@
 {% extends "base.html" %}
-{% from "_campos.html" import campo %}
+{% from "_campos.html" import campo, script_recargar %}
 {% block titulo %}{{ pantalla.titulo }}{% endblock %}
+{% block seccion %}Acciones › {{ pantalla.titulo }}{% endblock %}
 {% block contenido %}
-<h1>{{ pantalla.titulo }}</h1>
-<form method="post" class="formulario">
-  {% for c in campos %}{{ campo(c, opciones, elegidos) }}{% endfor %}
-  <button>Guardar</button>
+<div class="encabezado"><h1>{{ pantalla.titulo }}</h1></div>
+{% set visibles = campos | rejectattr('tipo', 'equalto', 'sesion') | list %}
+<form method="post" class="tarjeta formulario {{ 'ancho' if visibles | length > 6 else '' }}">
+  {% if pantalla.precargar and pantalla.precargar[1] %}
+    <p class="nota">Al elegir el registro de arriba, el formulario se llena con sus datos actuales.</p>
+  {% endif %}
+  {% for c in campos %}{{ campo(c, opciones, elegidos, pantalla.precargar[1] if pantalla.precargar else None) }}{% endfor %}
+  {% if not visibles %}<p class="nota">Esta acción no pide datos. Pulsa el botón para ejecutarla.</p>{% endif %}
+  <div class="enviar">
+    <button>{{ 'Ejecutar' if not visibles else 'Guardar' }}</button>
+    {% if request.args.get('volver') %}<a class="boton suave" href="{{ request.args.get('volver') }}">Volver</a>{% endif %}
+  </div>
 </form>
+{% if pantalla.precargar %}{{ script_recargar() }}{% endif %}
 {% if ayuda %}
-<h3>Puntos disponibles</h3>
-<div class="tabla"><table>
+<h2 class="subtitulo">Puntos disponibles (usa su id en la lista de puntos)</h2>
+<div class="tarjeta tabla"><table>
   <thead><tr>{% for c in ayuda.columnas %}<th>{{ c | encabezado }}</th>{% endfor %}</tr></thead>
   <tbody>{% for f in ayuda.filas %}<tr>{% for c in ayuda.columnas %}<td>{{ f[c] | mostrar }}</td>{% endfor %}</tr>{% endfor %}</tbody>
 </table></div>
