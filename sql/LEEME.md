@@ -1,6 +1,6 @@
 # Scripts SQL
 
-Se ejecutan en este orden sobre una base vacía (PostgreSQL 16):
+Se ejecutan en este orden sobre una base vacía (PostgreSQL 16). Ninguno usa comandos propios de `psql`, así que también se pueden correr desde el *Query Tool* de pgAdmin:
 
 | Script | Contenido | Estado |
 |---|---|---|
@@ -16,4 +16,5 @@ Se ejecutan en este orden sobre una base vacía (PostgreSQL 16):
 | `09_seguridad.sql` | Roles, usuarios y privilegios | listo |
 | `10_datos.sql` | Datos de prueba en todas las tablas | listo |
 | `11_pruebas.sql` | Prueba cada restricción, trigger, procedimiento, consulta, reporte y permiso (muestra OK o FALLO y no cambia los datos) | listo |
-| `99_borrar_todo.sql` | Borra todo lo anterior | listo |
+| `98_borrar_tablas.sql` | Borra las tablas, las cuentas y los roles (conectado a `rutasvenezuela`) | listo |
+| `99_borrar_todo.sql` | Borra la base completa (conectado a `postgres`) | listo |

@@ -57,6 +57,11 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 -- ===== Roles (uno por actor y uno para quien no ha iniciado sesion) =====
 
+-- Si quedaron de una instalacion anterior (por ejemplo, si se borro la base sin 98_borrar_tablas.sql),
+-- se borran antes de crearlos otra vez.
+DROP USER IF EXISTS app_publico, app_visitante, app_guia, app_comercio, app_institucion, app_administrador, app_tareas;
+DROP ROLE IF EXISTS rol_visitante, rol_guia, rol_comercio, rol_institucion, rol_administrador, rol_publico;
+
 CREATE ROLE rol_publico NOLOGIN;
 CREATE ROLE rol_visitante NOLOGIN IN ROLE rol_publico;
 CREATE ROLE rol_guia NOLOGIN IN ROLE rol_publico;

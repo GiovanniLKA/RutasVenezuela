@@ -63,6 +63,16 @@ Para comprobar que todo funciona, `sql/11_pruebas.sql` prueba cada restricción,
 psql -U postgres -d rutasvenezuela -f sql/11_pruebas.sql
 ```
 
+**Opción C (desde pgAdmin 4, sin terminal):** ningún script usa comandos propios de `psql`, así que todos se pueden correr desde el *Query Tool* de pgAdmin (abrir el archivo con el ícono de carpeta y ejecutar con **F5**):
+
+1. Registrar el servidor: clic derecho en *Servers* → *Register* → *Server*. En *Connection*: host `localhost`, el puerto de PostgreSQL (5432, o 5433 si se usa el segundo servidor), usuario `postgres` y su contraseña.
+2. Clic derecho en la base `postgres` → *Query Tool* → abrir `sql/00_crear_bd.sql` → F5.
+3. Clic derecho en *Databases* → *Refresh*. Aparece `rutasvenezuela`.
+4. Clic derecho en `rutasvenezuela` → *Query Tool*. En esa misma pestaña, abrir y ejecutar uno por uno, en orden, `01_tablas.sql` a `10_datos.sql`. Cada archivo corre completo en una sola transacción: si algo falla, no queda nada a medias.
+5. Para las pruebas: abrir `11_pruebas.sql` en esa misma pestaña y ejecutar. Los `OK` y `FALLO` salen en la pestaña *Messages*.
+
+Para verlo todo en pgAdmin: `rutasvenezuela` → *Schemas* → *public* → *Tables*, *Views*, *Functions*, *Procedures*. Los triggers de cada tabla están dentro de la tabla, en *Triggers*.
+
 ### 3. Instalar y correr la aplicación
 
 En una terminal, desde la carpeta del repositorio:
@@ -121,11 +131,21 @@ Se usa el Programador de tareas de Windows porque la extensión `pg_cron` de Pos
 
 ### 6. Borrar todo
 
+Son dos scripts:
+
+1. `sql/98_borrar_tablas.sql`, conectado a `rutasvenezuela`: borra las 50 tablas (con ellas sus vistas y triggers) y las cuentas y roles creados por `09_seguridad.sql`.
+2. `sql/99_borrar_todo.sql`, conectado a `postgres`: borra la base. Usa `WITH (FORCE)`, así que funciona aunque la app o pgAdmin estén conectados.
+
+Desde la terminal:
+
 ```
+psql -U postgres -d rutasvenezuela -f sql/98_borrar_tablas.sql
 psql -U postgres -f sql/99_borrar_todo.sql
 ```
 
-Borra las tablas, la base y las cuentas y roles creados por `09_seguridad.sql`. Después se puede volver al paso 2.
+Desde pgAdmin: *Query Tool* sobre `rutasvenezuela` → abrir `98_borrar_tablas.sql` → F5. Después, *Query Tool* sobre `postgres` → abrir `99_borrar_todo.sql` → F5, y *Refresh* en *Databases*.
+
+Después se puede volver al paso 2. Si alguna vez se borra solo la base, sin `98_borrar_tablas.sql`, no pasa nada: `09_seguridad.sql` borra las cuentas y roles que hayan quedado antes de crearlos otra vez.
 
 ## Cómo está hecho
 

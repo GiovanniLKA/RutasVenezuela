@@ -2,13 +2,14 @@
 -- Se corre despues de 10_datos.sql. Cada prueba muestra OK o FALLO y deshace lo que hizo,
 -- asi los datos de prueba quedan igual. Los numeros (ids) son los que deja 10_datos.sql.
 --   psql -U postgres -d rutasvenezuela -f sql/11_pruebas.sql
+--   pgAdmin: Query Tool sobre la base rutasvenezuela, abrir este archivo y ejecutar (F5); los OK y FALLO salen en la pestana Messages
 
 
 -- Dos procedimientos de ayuda, temporales (pg_temp se borra al cerrar la sesion).
 -- SET CONSTRAINTS ALL IMMEDIATE hace que los triggers diferidos se revisen ya, dentro de la prueba.
 
 -- La sentencia debe ser rechazada por la base
-CREATE PROCEDURE pg_temp.debe_fallar(p_regla TEXT, p_sql TEXT) AS $$
+CREATE OR REPLACE PROCEDURE pg_temp.debe_fallar(p_regla TEXT, p_sql TEXT) AS $$
 BEGIN
     BEGIN
         EXECUTE p_sql;
@@ -25,7 +26,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- La sentencia debe funcionar y despues la consulta p_verificar debe dar verdadero
-CREATE PROCEDURE pg_temp.debe_funcionar(p_regla TEXT, p_sql TEXT, p_verificar TEXT) AS $$
+CREATE OR REPLACE PROCEDURE pg_temp.debe_funcionar(p_regla TEXT, p_sql TEXT, p_verificar TEXT) AS $$
 DECLARE
     v_bien BOOLEAN;
 BEGIN
@@ -49,8 +50,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 
-\echo
-\echo ===== Restricciones con CHECK (01_tablas.sql) =====
+DO $$ BEGIN RAISE NOTICE '===== Restricciones con CHECK (01_tablas.sql) ====='; END $$;
 
 CALL pg_temp.debe_fallar('D  dominio del tipo de via', $q$
     UPDATE via SET tipo = 'autopista' WHERE id_via = 1 $q$);
@@ -74,8 +74,7 @@ CALL pg_temp.debe_fallar('R20  el primer punto con tiempo 0', $q$
     UPDATE secuencia SET tiempo_desde_anterior = 5 WHERE id_ruta = 1 AND secuencia_numerica = 1 $q$);
 
 
-\echo
-\echo ===== Triggers (02_triggers.sql) =====
+DO $$ BEGIN RAISE NOTICE '===== Triggers (02_triggers.sql) ====='; END $$;
 
 CALL pg_temp.debe_fallar('T1  estado sin municipios', $q$
     INSERT INTO estado VALUES ('Zulia') $q$);
@@ -151,8 +150,7 @@ CALL pg_temp.debe_fallar('T12  un usuario no es dos actores a la vez', $q$
     UPDATE guia SET id_usuario = 1 WHERE registro_turistico_nacional = 'RTN-MER-0001' $q$);
 
 
-\echo
-\echo ===== Innovaciones (03_innovaciones.sql) =====
+DO $$ BEGIN RAISE NOTICE '===== Innovaciones (03_innovaciones.sql) ====='; END $$;
 
 CALL pg_temp.debe_fallar('T6  coleccion con un solo hito', $q$
     CALL sp_crear_coleccion('Colección mala', 'x', 'x.png', 'G-20000001-0', ARRAY[1]) $q$);
@@ -176,8 +174,7 @@ CALL pg_temp.debe_funcionar('FVA-01  la compra aplica el descuento del nivel (Vi
     SELECT monto_abonado = 90 FROM credencial WHERE numero_documento = '18456789' AND fecha_hora_programada = '2027-03-01 10:00' $q$);
 
 
-\echo
-\echo ===== Procedimientos de modificacion y borrado (04_procedimientos.sql) =====
+DO $$ BEGIN RAISE NOTICE '===== Procedimientos de modificacion y borrado (04_procedimientos.sql) ====='; END $$;
 
 CALL pg_temp.debe_funcionar('sp_modificar_hito cambia los datos y reemplaza categorias y horarios', $q$
     CALL sp_modificar_hito(2, 'en restauración', false, 'regular', 8.5978, -71.1442, 1605, 42, 1, ARRAY[2],
@@ -211,9 +208,8 @@ CALL pg_temp.debe_funcionar('sp_tareas_diarias vence las credenciales cuyo dia y
     SELECT estado_pase = 'vencido' FROM credencial WHERE fecha_hora_programada = '2026-11-01 10:00' AND numero_documento = '18456789' $q$);
 
 
-\echo
-\echo ===== Consultas y reportes (06_consultas.sql y 07_reportes.sql) =====
-\echo Cada una debe devolver filas con los datos de prueba.
+DO $$ BEGIN RAISE NOTICE '===== Consultas y reportes (06_consultas.sql y 07_reportes.sql) ====='; END $$;
+DO $$ BEGIN RAISE NOTICE 'Cada una debe devolver filas con los datos de prueba.'; END $$;
 
 SELECT 'CON-01 ficha del hito' AS funcion, count(*) AS filas FROM fn_ficha_hito(2)
 UNION ALL SELECT 'CON-01 rutas del hito', count(*) FROM fn_rutas_del_hito(1)
@@ -235,8 +231,7 @@ UNION ALL SELECT 'REP-05 progreso del visitante', count(*) FROM fn_rep_progreso(
 UNION ALL SELECT 'REP-06 rutas mejor evaluadas', count(*) FROM fn_rep_mejores_rutas(NULL, NULL, NULL, NULL, 1, NULL, NULL);
 
 
-\echo
-\echo ===== Seguridad (09_seguridad.sql) =====
+DO $$ BEGIN RAISE NOTICE '===== Seguridad (09_seguridad.sql) ====='; END $$;
 
 SET ROLE app_visitante;
 CALL pg_temp.debe_fallar('Un visitante no puede leer las tablas directamente', $q$
