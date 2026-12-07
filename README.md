@@ -154,14 +154,16 @@ Borra las tablas, la base y las cuentas y roles creados por `09_seguridad.sql`. 
 | Mantenimiento | 6 cuentas fijas. | Un rol por cada usuario de la plataforma (miles), más sus permisos. |
 
 Se eligió una cuenta por rol. Los privilegios siguen siendo distintos para cada actor y los controla PostgreSQL, sin darle a la app el poder de crear roles ni manejar contraseñas de la base. Lo que se pierde es la auditoría por persona dentro de PostgreSQL. A cambio, cada operación queda registrada con el usuario que la hizo (`id_usuario_genera`, el documento del visitante, el validador, etc.).
-- **Reportes:** son reportes nativos de la aplicación web (REP-01 a REP-06). Cada uno tiene filtros, un botón para imprimir o guardar en PDF desde el navegador y un enlace para descargarlo en CSV. Los listados también se pueden descargar en CSV.
+- **Reportes:** son reportes nativos de la aplicación web (REP-01 a REP-06). Cada uno tiene filtros y botones para descargarlo en **PDF** (con título, fecha, usuario y filtros aplicados) o en CSV. Los listados también se descargan en PDF y CSV. Los datos los calcula la base; la app solo les da formato (`app/pdf.py`, con la librería reportlab).
+- **Formularios de modificar:** se abren con los datos actuales del registro. Esos datos salen de las vistas `v_editar_*` y `v_mis_datos_*` (una columna por campo del formulario), leídas con `fn_fila`.
+- **Mensajes de error:** cuando no se cumple una restricción, `fn_explicar_error` devuelve un texto claro con el nombre de la restricción. Por ejemplo: *La fecha de fin del evento no puede ser anterior a la de inicio (EXP_EVENTO_TEMPORAL_R_15)*. Las restricciones `EXP_` tienen un comentario con su regla (`COMMENT ON CONSTRAINT`).
 - **Página de inicio:** un panel de indicadores (hitos, rutas, paradas activas, credenciales canjeadas, incidencias activas…) calculado por la función `fn_indicadores`.
 - **Nombres de las restricciones:** `PK_tabla`, `AK_tabla`, `FK_tabla_referenciada`, `DOM_tabla__columna` (dominio) y `EXP_tabla_R_n` (restricción explícita Rn del documento de diseño).
-- **Pruebas:** `sql/11_pruebas.sql` (51 pruebas) y, al final de `sql/10_datos.sql`, ejemplos comentados que **deben fallar**, para mostrarlos uno por uno. En `docs/LEEME.md` está dónde quedó implementada cada restricción del diseño.
+- **Pruebas:** `sql/11_pruebas.sql` (52 pruebas) y, al final de `sql/10_datos.sql`, ejemplos comentados que **deben fallar**, para mostrarlos uno por uno. En `docs/LEEME.md` está dónde quedó implementada cada restricción del diseño.
 
 ## Capturas
 
-Página de inicio con el panel de indicadores:
+Página de inicio con el panel de indicadores y los accesos rápidos de cada usuario:
 
 ![Inicio](docs/capturas/1_inicio.png)
 
@@ -173,6 +175,14 @@ Formulario que llama a un procedimiento almacenado (compra de una credencial):
 
 ![Formulario](docs/capturas/3_formulario.png)
 
-Reporte REP-06 con sus filtros, impresión a PDF y descarga en CSV:
+Reporte REP-06 con sus filtros y la descarga en PDF y CSV:
 
 ![Reporte](docs/capturas/4_reporte.png)
+
+Formulario de modificar, que se abre con los datos actuales (aquí, un hito):
+
+![Modificar](docs/capturas/5_modificar.png)
+
+PDF de un reporte:
+
+![PDF](docs/capturas/6_reporte_pdf.png)
